@@ -6,3 +6,5 @@
 
 # Permitir únicamente archivos HTML en cualquier nivel
 !*.html
+!*.css
+!*.tsx
