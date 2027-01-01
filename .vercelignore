@@ -4,9 +4,9 @@
 # Permitir carpetas para que Vercel pueda entrar a buscar subdirectorios
 !*/
 
-# Permitir únicamente archivos HTML en cualquier nivel
+# Permitir únicamente lo que necesita la web
 !*.html
 !*.css
 !*.tsx
-!*.config.ts
+!*.ts
 !*.json
