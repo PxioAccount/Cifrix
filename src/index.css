@@ -82,11 +82,18 @@ body {
 }
 .thin-scroll::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 .thin-scroll::-webkit-scrollbar-thumb {
   background: var(--line);
   border-radius: 3px;
   corner-shape: squircle;
+}
+.thin-scroll::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 textarea:focus,
@@ -105,7 +112,43 @@ button:focus-visible,
   .rise-late {
     animation: none;
   }
-  * {
+    * {
     transition: none !important;
   }
+}
+
+/* Scrollbar oscura, acorde a Cifrix */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3a4048 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #343a42;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #4b525c;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+textarea {
+  overscroll-behavior: contain;
 }
