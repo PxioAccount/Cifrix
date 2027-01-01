@@ -1,0 +1,113 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0f1113;
+  --surface: #171a1d;
+  --surface-2: #1e2226;
+  --surface-3: #242a2f;
+  --line: #2b3137;
+  --line-soft: #23282d;
+  --text: #ece9e1;
+  --muted: #9ba3ab;
+  --faint: #6e767e;
+  --accent: #d9a441;
+  --accent-hover: #e5b355;
+  --accent-text: #1c1503;
+  --danger: #e07868;
+  --danger-bg: #2a1b18;
+  --ok: #93bd7f;
+  --ok-bg: #1c261a;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+::selection {
+  background: rgba(217, 164, 65, 0.35);
+}
+
+/* Squircle en todo: corner-shape donde el navegador lo soporta,
+   radio amplio como reserva. Sin esquinas normales ni círculos. */
+.sq-xs,
+.sq-sm,
+.sq-md,
+.sq-lg,
+.sq-xl,
+.sq-panel {
+  corner-shape: squircle;
+}
+.sq-xs { border-radius: 10px; }
+.sq-sm { border-radius: 14px; }
+.sq-md { border-radius: 18px; }
+.sq-lg { border-radius: 24px; }
+.sq-xl { border-radius: 30px; }
+.sq-panel { border-radius: 38px; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 0.32s ease both;
+}
+
+.rise-late {
+  animation: rise 0.32s ease 0.06s both;
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+  corner-shape: squircle;
+}
+
+textarea:focus,
+input:focus {
+  outline: none;
+}
+
+button:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .rise-late {
+    animation: none;
+  }
+  * {
+    transition: none !important;
+  }
+}
