@@ -1,69 +1,99 @@
 # Cifrix
 
-Sistema de cifrado propio e irreversible. Pones un texto, un archivo o una carpeta entera, y sale cifrado. No hay vuelta atrás.
+**Transformación irreversible de datos, directamente en tu navegador.**
 
-> **IRREVERSIBLE TOTAL**
-> Ni Cifrix puede descifrar lo que cifra. Si necesitas el original, guarda una copia antes.
+Cifrix es un proyecto experimental de Pxio que transforma textos, archivos y carpetas mediante un algoritmo propio de un solo sentido. No requiere cuentas, contraseñas ni un servidor de procesamiento.
 
-## Qué hace
+[**Abrir Cifrix**](https://cifrix-tau.vercel.app)
 
-| Modo | Qué entra | Qué sale |
+## Características
+
+- Procesamiento local en el navegador.
+- Algoritmo experimental con estado interno de 256 bits.
+- Aleatoriedad generada mediante Web Crypto.
+- Alfabeto silábico propio para resultados de texto.
+- Formato de salida binario con extensión `.cifrix`.
+- Lectura de archivos por streaming.
+- Interfaz oscura con diseño squircle.
+
+## Modos
+
+| Modo | Entrada | Salida |
 | --- | --- | --- |
-| Texto | Texto escrito o pegado | Texto cifrado listo para copiar |
-| Archivo | Un archivo cualquiera | Un archivo `.cifrix` |
-| Carpeta | Una carpeta completa | Un solo archivo `.cifrix` con todo |
+| Texto | Texto escrito o pegado | Texto en formato silábico |
+| Archivo | Un archivo | Archivo `.cifrix` |
+| Carpeta | Una colección de archivos | Un único archivo `.cifrix` |
 
-## Qué no hace
+## Cómo funciona
 
-- No descifra. No hay botón, modo ni opción para revertirlo.
-- No pide contraseña.
-- No usa Base64 ni codificaciones estándar. El cifrado, el formato y el alfabeto de salida son propios de Cifrix.
-- No sube nada a ningún servidor. Todo pasa local, en tu navegador.
+1. Inicializa un estado de ocho palabras de 32 bits.
+2. Incorpora el dominio de operación y 32 bytes aleatorios generados mediante `crypto.getRandomValues()`.
+3. Absorbe la entrada mediante operaciones de mezcla, XOR, rotaciones y multiplicaciones.
+4. Finaliza el estado y genera una salida de longitud variable.
+5. Representa la salida como sílabas o como datos binarios, según el modo.
 
-## Cómo se usa
+El azar interno no se incluye explícitamente en la salida. Por ello, transformar dos veces la misma entrada puede producir resultados diferentes.
 
-1. Elige el modo: **Texto**, **Archivo** o **Carpeta**.
-2. Escribe el texto, o suelta el archivo o la carpeta.
+El alfabeto textual combina 16 consonantes y 4 vocales, formando 64 sílabas que representan seis bits cada una.
+
+## Uso
+
+1. Selecciona Texto, Archivo o Carpeta.
+2. Introduce los datos que deseas transformar.
 3. Pulsa **Cifrar**.
-4. Copia el resultado o descarga el archivo `.cifrix`.
+4. Copia el resultado o descarga el archivo generado.
 
-Eso es todo. Sin cuentas, sin contraseña y sin pasos extra.
+> [!WARNING]
+> Cifrix no ofrece una función de descifrado. Conserva siempre los originales si necesitas recuperarlos. No utilices el resultado como copia de seguridad.
 
-## Formato `.cifrix`
+## Seguridad y alcance
 
-Los archivos y carpetas cifrados se descargan con extensión `.cifrix` y formato propio. El texto cifrado tampoco lleva encabezado ni prefijo: empieza directo con el cifrado.
+Cifrix es una transformación experimental similar a una función hash aleatorizada con salida extensible, no un sistema de cifrado reversible convencional.
 
-Pegar un resultado de Cifrix en un descifrador de Base64 no da nada, porque no es Base64.
+El algoritmo propio no cuenta con una auditoría criptográfica independiente. Un estado de 256 bits no implica automáticamente 256 bits de seguridad. El formato silábico es una representación de datos, no una garantía adicional de seguridad.
 
-## Diseño
+No se recomienda utilizar Cifrix como sustituto de algoritmos criptográficos establecidos, para proteger secretos de alto valor, verificar integridad o almacenar contraseñas.
 
-- Todo squircle: tarjetas, botones, pestañas, campos y zonas de soltado.
-- Logo propio dentro de marco squircle.
-- El favicon es exactamente el mismo logo, con su marco completo.
-- Modo oscuro, animaciones sutiles y aspecto serio.
+## Desarrollo local
 
-## Ejecutarlo
+Requisitos: Node.js 20 o superior y npm.
 
-Abre el archivo HTML en el navegador y ya funciona. No necesita instalar nada ni conexión a internet.
+```bash
+git clone https://github.com/PxioAccount/Cifrix.git
+cd Cifrix
+npm install
+npm run dev
+```
 
-También se puede publicar tal cual, por ejemplo en GitHub Pages.
+Para generar y previsualizar la versión de producción:
 
-## Aviso importante
+```bash
+npm run build
+npm run preview
+```
 
-Cifrix no borra tus archivos originales, pero el resultado cifrado no se puede revertir de ninguna forma. Si borras el original, se perdió.
+La compilación se genera en `dist/`.
 
-Úsalo solo cuando de verdad quieras que algo no se pueda recuperar.
+## Tecnologías
 
-## Preguntas rápidas
+- React 18
+- TypeScript
+- Vite 5
+- Tailwind CSS 4
+- Lucide React
+- Web Crypto API
 
-**¿Se puede descifrar con otro programa?**
-No. La transformación es de un solo sentido y con formato propio.
+## Despliegue
 
-**¿Y si me arrepiento?**
-No hay forma de volver. Por eso la interfaz marca **IRREVERSIBLE** antes de cifrar.
+El proyecto está preparado para compilarse con Vite y publicarse en Vercel.
 
-**¿Funciona sin internet?**
-Sí, todo se procesa en local.
+- Comando de compilación: `npm run build`
+- Directorio de salida: `dist`
 
-**¿Guarda mis archivos en algún sitio?**
-No. Nada sale de tu navegador.
+## Licencia
+
+Consulta el archivo [LICENSE](LICENSE) del repositorio.
+
+---
+
+**Cifrix · Un proyecto de Pxio**
