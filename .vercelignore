@@ -1,0 +1,8 @@
+# Ignorar absolutamente todo por defecto
+*
+
+# Permitir carpetas para que Vercel pueda entrar a buscar subdirectorios
+!*/
+
+# Permitir únicamente archivos HTML en cualquier nivel
+!*.html
