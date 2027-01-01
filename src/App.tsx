@@ -22,7 +22,10 @@ import {
 /*  se guarda en la salida. El resultado se exprime de ese estado,     */
 /*  así que no contiene el original ni forma de reconstruirlo, ni      */
 /*  siquiera de comprobar si un texto concreto era el de partida.      */
-/*  Cifrar dos veces lo mismo nunca da el mismo resultado.             */
+/*  Cifrar dos veces lo mismo nunca da el mismo resultado ni el       */
+/*  mismo tamaño: antes de transformar se añade un relleno de         */
+/*  longitud y contenido aleatorios, y la salida crece con él, así    */
+/*  que su tamaño no delata el tamaño exacto del original.            */
 /*                                                                     */
 /*  Sin cabecera ni prefijo: la salida empieza directamente por la     */
 /*  transformación. El texto se escribe con sílabas propias de         */
@@ -62,6 +65,52 @@ function randomBytes(length: number): Uint8Array {
   const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
   return bytes;
+}
+
+/* Entero aleatorio entre 0 y limit - 1, sin sesgo: se descartan los
+   valores que caerían en el resto incompleto. Se usan 53 bits para
+   que el límite pueda pasar de 2^32 con archivos muy grandes. */
+function randomIntBelow(limit: number): number {
+  if (!globalThis.crypto?.getRandomValues) {
+    throw new Error('Este navegador no permite cifrar aquí.');
+  }
+  if (limit <= 1) return 0;
+  const range = 2 ** 53;
+  const max = Math.floor(range / limit) * limit;
+  const buf = new Uint32Array(2);
+  let value = 0;
+  do {
+    crypto.getRandomValues(buf);
+    value = (buf[0] >>> 5) * 67108864 + (buf[1] >>> 6);
+  } while (value >= max);
+  return value % limit;
+}
+
+/* Relleno aleatorio para dar menos pistas con el tamaño. La cantidad
+   se sortea en cada cifrado: una parte fija de entre 16 y 128 bytes,
+   que manda en lo pequeño, más entre el 8 % y el 38 % del tamaño, que
+   manda en lo grande. La salida crece con el relleno, así que de su
+   tamaño solo se puede acotar el original dentro de un margen ancho,
+   nunca saberlo exacto. Por debajo del mínimo todos los originales
+   parten de la misma base, para que tampoco se distingan entre sí.
+   Si el total coincidiera con el del cifrado anterior en esta sesión,
+   se vuelve a sortear: dos veces seguidas nunca dan el mismo tamaño. */
+function randomPadding(
+  original: number,
+  minimum: number,
+  avoidTotal: number | null,
+): { padding: number; total: number } {
+  const base = Math.max(original, minimum);
+  const min = 16 + Math.ceil(base * 0.08);
+  const max = 128 + Math.ceil(base * 0.38);
+  let padding = min + randomIntBelow(max - min + 1);
+  if (base + padding === avoidTotal) {
+    padding = min + randomIntBelow(max - min + 1);
+    if (base + padding === avoidTotal) {
+      padding += padding < max ? 1 : -1;
+    }
+  }
+  return { padding, total: base + padding };
 }
 
 /* Doce vueltas de suma, giro y multiplicación entre las ocho
@@ -149,6 +198,21 @@ class Irreversible {
     const bytes = new TextEncoder().encode(text);
     this.absorbLength(bytes.length);
     this.absorb(bytes);
+  }
+
+  /* El relleno: bytes aleatorios absorbidos como una pieza más, con
+     su longitud delante, antes de cerrar la transformación. Su
+     contenido no se guarda en ninguna parte; solo hace crecer la
+     salida en esa misma cantidad. Va por trozos para no pedir de
+     golpe un bloque enorme cuando el original es grande. */
+  absorbPadding(length: number): void {
+    this.absorbLength(length);
+    let remaining = length;
+    while (remaining > 0) {
+      const chunk = randomBytes(Math.min(32768, remaining));
+      this.absorb(chunk);
+      remaining -= chunk.length;
+    }
   }
 
   async absorbFile(
@@ -474,6 +538,14 @@ export default function App() {
   const [progress, setProgress] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
+  /* Tamaño de la última salida de cada modo, para que el relleno no
+     repita el mismo total dos veces seguidas en esta sesión. */
+  const lastOutputSizeRef = useRef<Record<Mode, number | null>>({
+    texto: null,
+    archivo: null,
+    carpeta: null,
+  });
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const outputRef = useRef<HTMLTextAreaElement>(null);
@@ -522,7 +594,10 @@ export default function App() {
       const transform = new Irreversible('texto');
       transform.absorbLength(inputBytes.length);
       transform.absorb(inputBytes);
-      const out = transform.finishBytes(Math.max(36, inputBytes.length));
+      const padded = randomPadding(inputBytes.length, 36, lastOutputSizeRef.current.texto);
+      transform.absorbPadding(padded.padding);
+      const out = transform.finishBytes(padded.total);
+      lastOutputSizeRef.current.texto = padded.total;
       setTextOutput(encodeSyllables(out));
     } catch (e) {
       setTextOutput('');
@@ -557,7 +632,10 @@ export default function App() {
       });
       setProgress('Cifrando…');
       await new Promise((resolve) => window.setTimeout(resolve, 10));
-      const blob = transform.finishBlob(Math.max(48, singleFile.size));
+      const padded = randomPadding(singleFile.size, 48, lastOutputSizeRef.current.archivo);
+      transform.absorbPadding(padded.padding);
+      const blob = transform.finishBlob(padded.total);
+      lastOutputSizeRef.current.archivo = padded.total;
       setResult({
         name: `${singleFile.name}.cifrix`,
         blob,
@@ -591,7 +669,10 @@ export default function App() {
       }
       setProgress('Cifrando la carpeta entera…');
       await new Promise((resolve) => window.setTimeout(resolve, 10));
-      const blob = transform.finishBlob(Math.max(48, folderTotal));
+      const padded = randomPadding(folderTotal, 48, lastOutputSizeRef.current.carpeta);
+      transform.absorbPadding(padded.padding);
+      const blob = transform.finishBlob(padded.total);
+      lastOutputSizeRef.current.carpeta = padded.total;
       setResult({
         name: `${folderName}.cifrix`,
         blob,
