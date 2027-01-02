@@ -66,9 +66,18 @@ const PRIVATE_KEY_FILENAME = 'cifrix-clave-privada.pem';
 
 function requireCrypto(): SubtleCrypto {
   if (!globalThis.crypto?.getRandomValues || !globalThis.crypto?.subtle) {
-    throw new Error('Este navegador no permite cifrar aquí.');
+    throw new Error(
+      'crypto.subtle no está disponible en este navegador o contexto (hace falta un contexto seguro, HTTPS o localhost).',
+    );
   }
   return crypto.subtle;
+}
+
+/* El error tal cual lo da el navegador o el guardado, para enseñarlo
+   en pantalla en vez de quedarse sin decir nada. */
+function formatExactError(e: unknown): string {
+  if (e instanceof Error) return e.name && e.name !== 'Error' ? `${e.name}: ${e.message}` : e.message;
+  return String(e);
 }
 
 function randomBytes(length: number): Uint8Array {
@@ -428,12 +437,27 @@ type StoredRecord = {
   updated_at?: string;
 };
 
+/* Con tiempo límite: si el guardado no responde, se corta y se dice,
+   en vez de dejar la página esperando para siempre. */
 async function recordsApi(action: string, args: Record<string, unknown>): Promise<any> {
-  const response = await fetch("actions", {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ action, args }),
-  });
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 8000);
+  let response: Response;
+  try {
+    response = await fetch("actions", {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, args }),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    if (e instanceof Error && e.name === 'AbortError') {
+      throw new Error(`tiempo de espera agotado (8 s) al llamar a ${action}`);
+    }
+    throw e;
+  } finally {
+    window.clearTimeout(timer);
+  }
   let payload: any = null;
   try {
     payload = await response.json();
@@ -444,7 +468,7 @@ async function recordsApi(action: string, args: Record<string, unknown>): Promis
     throw new Error(
       typeof payload?.error === 'string'
         ? payload.error
-        : 'No se ha podido guardar la clave pública.',
+        : `HTTP ${response.status} al llamar a ${action}`,
     );
   }
   return payload?.data;
@@ -693,6 +717,10 @@ export default function App() {
     idempotencyKey: string;
   } | null>(null);
 
+  /* Candado inmediato contra el doble clic mientras se genera: el
+     estado tarda un render en verse, la referencia no. */
+  const generatingRef = useRef(false);
+
   /* Tamaño del último cifrado de cada modo, para que el relleno no
      repita el mismo total dos veces seguidas en esta sesión. */
   const lastOutputSizeRef = useRef<Record<Mode, number | null>>({
@@ -757,7 +785,7 @@ export default function App() {
         setLoadWarning(
           e instanceof Error && e.message.includes('no se ha podido leer')
             ? 'La clave pública guardada no se ha podido leer. Genera unas claves nuevas para seguir cifrando.'
-            : 'No se ha podido comprobar si ya había una clave pública guardada.',
+            : `No se ha podido comprobar si ya había una clave pública guardada. Error exacto: ${formatExactError(e)}`,
         );
       }
     })();
@@ -790,8 +818,8 @@ export default function App() {
   async function savePublicKey(
     value: Record<string, unknown>,
     idempotencyKey: string,
+    targetId: string | null,
   ): Promise<string> {
-    const targetId = publicKey?.recordId ?? existingRecordId;
     if (targetId) {
       const record = await recordsApi("records.replace", {
         collection: PUBLIC_KEY_COLLECTION,
@@ -817,7 +845,8 @@ export default function App() {
      hasta que se confirma que está guardada fuera, por si la
      descarga hay que repetirla; no se guarda en ninguna parte. */
   async function generateKeys() {
-    if (generating) return;
+    if (generatingRef.current) return;
+    generatingRef.current = true;
     setGenerating(true);
     setKeyError(null);
     setSaveWarning(null);
@@ -835,24 +864,15 @@ export default function App() {
         creada: new Date().toISOString(),
       };
       const idempotencyKey = `cifrix-${fingerprint.replace(/ /g, '').toLowerCase()}`;
-      pendingSaveRef.current = { value, idempotencyKey };
+      const pending = { value, idempotencyKey };
+      pendingSaveRef.current = pending;
+      const targetId = publicKey?.recordId ?? existingRecordId;
 
-      let recordId: string | null = publicKey?.recordId ?? existingRecordId;
-      let saved = false;
-      try {
-        recordId = await savePublicKey(value, idempotencyKey);
-        saved = true;
-        pendingSaveRef.current = null;
-      } catch {
-        setSaveWarning(
-          recordId
-            ? 'Las claves nuevas funcionan en esta sesión, pero la clave pública nueva no se ha podido guardar: al recargar volverá la anterior. Reinténtalo antes de cerrar.'
-            : 'Las claves funcionan en esta sesión, pero la clave pública no se ha podido guardar: al recargar habrá que generarlas otra vez. Reinténtalo antes de cerrar.',
-        );
-      }
-
-      setPublicKey({ key: pair.publicKey, recordId, saved, fingerprint });
-      setExistingRecordId(recordId);
+      /* Primero, sin esperar a guardar nada: la clave pública queda
+         lista para cifrar y la privada se descarga en el acto. Antes
+         se esperaba al guardado y, si este tardaba o no respondía,
+         parecía que no se generaba nada y la descarga ni salía. */
+      setPublicKey({ key: pair.publicKey, recordId: targetId, saved: false, fingerprint });
       setKeyStatus('lista');
       setLoadWarning(null);
       setConfirmReplace(false);
@@ -860,11 +880,38 @@ export default function App() {
       setTextOutput('');
       setPrivatePem(pem);
       downloadPrivateKey(pem);
+
+      /* Guardar la pública va después, en segundo plano. Si falla, la
+         clave sigue lista en esta sesión y se enseña el error exacto
+         con opción de reintentar el mismo guardado. */
+      setSavingKey(true);
+      void (async () => {
+        try {
+          const recordId = await savePublicKey(value, idempotencyKey, targetId);
+          if (pendingSaveRef.current !== pending) return;
+          pendingSaveRef.current = null;
+          setExistingRecordId(recordId);
+          setPublicKey((current) =>
+            current && current.fingerprint === fingerprint
+              ? { ...current, recordId, saved: true }
+              : current,
+          );
+          setSaveWarning(null);
+        } catch (e) {
+          if (pendingSaveRef.current !== pending) return;
+          setSaveWarning(
+            `La clave pública está lista y cifra en esta sesión, pero no se ha podido guardar. Error exacto: ${formatExactError(e)}. Al recargar no estará${targetId ? ' y volverá la anterior' : ''}: reinténtalo antes de cerrar.`,
+          );
+        } finally {
+          if (pendingSaveRef.current === pending || pendingSaveRef.current === null) {
+            setSavingKey(false);
+          }
+        }
+      })();
     } catch (e) {
-      setKeyError(
-        e instanceof Error ? e.message : 'No se han podido generar las claves. Inténtalo de nuevo.',
-      );
+      setKeyError(`No se han podido generar las claves. Error exacto: ${formatExactError(e)}`);
     } finally {
+      generatingRef.current = false;
       setGenerating(false);
     }
   }
@@ -874,16 +921,20 @@ export default function App() {
     if (!pending || savingKey) return;
     setSavingKey(true);
     try {
-      const recordId = await savePublicKey(pending.value, pending.idempotencyKey);
+      const recordId = await savePublicKey(
+        pending.value,
+        pending.idempotencyKey,
+        publicKey?.recordId ?? existingRecordId,
+      );
       pendingSaveRef.current = null;
       setExistingRecordId(recordId);
       setPublicKey((current) =>
         current ? { ...current, recordId, saved: true } : current,
       );
       setSaveWarning(null);
-    } catch {
+    } catch (e) {
       setSaveWarning(
-        'Sigue sin poder guardarse la clave pública. Las claves funcionan en esta sesión; reinténtalo antes de cerrar.',
+        `Sigue sin poder guardarse la clave pública. Error exacto: ${formatExactError(e)}. Las claves funcionan en esta sesión; reinténtalo antes de cerrar.`,
       );
     } finally {
       setSavingKey(false);
@@ -1163,10 +1214,15 @@ export default function App() {
             {publicKey && (
               <div className="sq-lg mt-4 border border-[var(--line-soft)] bg-[var(--surface-2)] px-4 py-3.5">
                 <p className="flex items-center gap-2 text-[13px] font-medium">
-                  <KeyRound size={15} className="shrink-0 text-[var(--accent)]" />
+                  <Check size={15} className="shrink-0 text-[var(--ok)]" />
+                  Clave pública lista
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
                   {publicKey.saved
-                    ? 'Clave pública guardada'
-                    : 'Clave pública solo en esta sesión'}
+                    ? 'Guardada: al recargar seguirá lista para cifrar.'
+                    : savingKey
+                      ? 'Guardando la clave pública…'
+                      : 'Todavía sin guardar: de momento solo está en esta sesión.'}
                 </p>
                 <p className="mono mt-1.5 text-[11px] leading-relaxed text-[var(--faint)] [overflow-wrap:anywhere]">
                   {publicKey.fingerprint}
@@ -1213,7 +1269,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => void generateKeys()}
-                        disabled={generating}
+                        disabled={generating || savingKey}
                         className="sq-md bg-[var(--accent)] px-3.5 py-2 text-[13px] font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-wait disabled:opacity-70"
                       >
                         {generating ? 'Generando…' : 'Sí, generar claves nuevas'}
