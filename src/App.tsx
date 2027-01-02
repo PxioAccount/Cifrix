@@ -324,13 +324,19 @@ function formatBytes(size: number) {
   return (size / 1024 / 1024).toFixed(1) + " MB";
 }
 
+const LOGO_SVG =
+  "<" + "sv" + 'g xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' +
+  '<rect x="2" y="2" width="44" height="44" rx="15" fill="#15181c" stroke="#d9a441" stroke-width="2.5"/>' +
+  '<path d="M33.5 16.5A11 11 0 1 0 33.5 31.5" fill="none" stroke="#f3eee3" stroke-width="4.5" stroke-linecap="round"/>' +
+  '<circle cx="24" cy="24" r="3.2" fill="#d9a441"/>' +
+  "</" + "sv" + "g>";
+
+const LOGO_URL = URL.createObjectURL(
+  new Blob([LOGO_SVG], { type: "image/svg+xml" }),
+);
+
 function Logo() {
-  return[STRIPPED 18 bytes]"52" height="52" viewBox="0 0 48 48" aria-label="Cifrix">
-      <rect x="2" y="2" width="44" height="44" rx="15" fill="#15181c" stroke="#d9a441" strokeWidth="2.5" />
-      <path d="M33.5 16.5A11 11 0 1 0 33.5 31.5" fill="none" stroke="#f3eee3" strokeWidth="4.5" strokeLinecap="round" />
-      <circle cx="24" cy="24" r="3.2" fill="#d9a441" />
-    </svg>
-  );
+  return <img src={LOGO_URL} width="52" height="52" alt="Cifrix" />;
 }
 
 export default function App() {
@@ -347,11 +353,6 @@ export default function App() {
   const folderInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const svg =
-      [STRIPPED 62 bytes] +
-      '<rect x="2" y="2" width="44" height="44" rx="15" fill="#15181c" stroke="#d9a441" stroke-width="2.5"/>' +
-      '<path d="M33.5 16.5A11 11 0 1 0 33.5 31.5" fill="none" stroke="#f3eee3" stroke-width="4.5" stroke-linecap="round"/>' +
-      '<circle cx="24" cy="24" r="3.2" fill="#d9a441"/></svg>';
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) {
       link = document.createElement("link");
@@ -359,7 +360,7 @@ export default function App() {
       document.head.appendChild(link);
     }
     link.type = "image/svg+xml";
-    link.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    link.href = LOGO_URL;
   }, []);
 
   async function generateKey() {
@@ -468,8 +469,7 @@ export default function App() {
             data: new Uint8Array(await item.arrayBuffer()),
           })),
         );
-        const base =
-          folder[0].webkitRelativePath.split("/")[0] || "carpeta";
+        const base = folder[0].webkitRelativePath.split("/")[0] || "carpeta";
         download(
           base + ".cifrix",
           encryptPacket(serializeEntries(entries), publicKey),
