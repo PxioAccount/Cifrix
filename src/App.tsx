@@ -66,14 +66,14 @@ const CSS = `
 .cfx-head h1{font-size:29px;line-height:1;margin:0;letter-spacing:-.025em;font-weight:650}
 .cfx-tag{border:1px solid rgba(217,164,65,.34);background:rgba(217,164,65,.1);color:#e3b45c;border-radius:999px;padding:5px 9px;font-size:10px;letter-spacing:.15em;font-weight:650}
 .cfx-panel{background:#15181c;border:1px solid #262b31;border-radius:42px;corner-shape:squircle;padding:24px;box-shadow:0 22px 55px rgba(0,0,0,.32)}
-.cfx-key{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#101317;border:1px solid #23282e;border-radius:32px;corner-shape:squircle;padding:18px}
+.cfx-key{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#101317;border:1px solid #23282e;border-radius:32px;corner-shape:squircle;padding:16px 18px}
 .cfx-key-main{display:flex;flex:1;gap:11px;align-items:flex-start;min-width:0}
 .cfx-dot{width:9px;height:9px;border-radius:50%;background:#6b7280;margin-top:6px;flex:none}
 .cfx-dot.on{background:#d9a441;box-shadow:0 0 0 4px rgba(217,164,65,.13)}
-.cfx-key-title{font-weight:650;font-size:15px;white-space:nowrap}
-.cfx-key-sub{color:#8f959d;font-size:13px;margin-top:3px;line-height:1.45}
-.cfx-key-actions{display:flex;flex-direction:column;gap:8px;width:210px;flex:none}
-.cfx-key-actions button{width:100%}
+.cfx-key-title{font-weight:650;font-size:15px;line-height:1.25;white-space:nowrap}
+.cfx-key-sub{color:#8f959d;font-size:13px;margin-top:2px;line-height:1.35;white-space:nowrap}
+.cfx-key-actions{display:flex;gap:8px;flex:none}
+.cfx-key-actions button{min-width:178px}
 .cfx-btn{border:0;background:#d9a441;color:#1a1205;border-radius:20px;corner-shape:squircle;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,transform .15s ease,opacity .15s ease;white-space:nowrap}
 .cfx-btn:hover:not(:disabled){background:#e6b556;transform:translateY(-1px)}
 .cfx-btn:disabled{opacity:.55;cursor:wait}
@@ -101,10 +101,12 @@ const CSS = `
 .cfx-drop:hover{border-color:rgba(217,164,65,.5);background:#0e1013}
 .cfx-drop strong{display:block;color:#ece7dd;font-size:15px;margin-bottom:5px;word-break:break-word}
 .cfx-drop span{font-size:13px}
-.cfx-status{min-height:22px;color:#d8ad58;font-size:13px;margin-top:14px}
+.cfx-status{color:#d8ad58;font-size:13px;margin-top:14px}
+.cfx-status:empty{display:none}
 .cfx-foot{text-align:center;color:#5f666e;font-family:"IBM Plex Mono",monospace;font-size:12px;margin-top:19px}
 .cfx-hidden{display:none}
-@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{flex-direction:column;align-items:stretch;border-radius:26px}.cfx-key-actions{width:100%}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
+@media(max-width:760px){.cfx-key{flex-direction:column;align-items:stretch}.cfx-key-actions{width:100%}.cfx-key-actions button{flex:1;min-width:0}}
+@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{border-radius:26px}.cfx-key-actions{flex-direction:column}.cfx-key-actions button{width:100%}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
 `;
 
 function tick() {
@@ -588,8 +590,8 @@ export default function App() {
                 </div>
                 <div className="cfx-key-sub">
                   {storedKey
-                    ? "Guardada en este navegador. La pública ya está activa para cifrar."
-                    : "Primero crea tu clave privada. Quedará guardada en este navegador."}
+                    ? "Guardada en este navegador."
+                    : "Quedará guardada en este navegador."}
                 </div>
               </div>
             </div>
