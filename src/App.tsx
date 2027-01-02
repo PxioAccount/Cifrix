@@ -4,7 +4,6 @@ import {
   Copy,
   File as FileIcon,
   Folder as FolderIcon,
-  KeyRound,
   Lock,
   Type as TypeIcon,
 } from "lucide-react";
@@ -14,6 +13,22 @@ type PublicKey = { n: bigint; e: bigint; huella: string };
 type Entry = { path: string; data: Uint8Array };
 
 const ALPHABET = "ZYXWVTSRQPNMKJHGFEDCBA9876543210";
+
+const FIXED_PUBLIC_KEY: PublicKey = {
+  n: BigInt(
+    "0x" +
+      "a6d24078d65369627048f818d425f9e0552a9ff8276f8fefacee1c6491c2e0ca" +
+      "85af709c8719ca84ca8dfe1146276c5f09d5e77d3d447c2f49bc33d8dc6f88fd" +
+      "8f0359623007c7c3168ae5ad0429e21f34efc45a4002df2747a09ad82fdddbd2" +
+      "532eee66d7d79e2d00df78543b1527f5d38c1e8314814465ca8b6201d0fefceb" +
+      "f1956ad0732d10595463b994c53a281d5b516d2b6a7d188157e643a5917ded2b" +
+      "070e1bc876501f20b0a9f0656306c964cb1d70bcdb1e680cdc180e7bd348b8b4" +
+      "3fa7fda3611326ecd85da0b49622ef1cab797ab1d1d0e87812d6f74087c3f628" +
+      "e2facf02f0d13590ff2c525b3831d0046f190dc11cca67de6101a3bcc99f10bb",
+  ),
+  e: BigInt("0x10001"),
+  huella: "E12D-AAF4-0C3A",
+};
 
 const CSS = `
 .cfx{min-height:100vh;background:#0f1113;color:#ece7dd;font-family:"IBM Plex Sans",system-ui,sans-serif;padding:54px 20px 28px}
@@ -25,8 +40,7 @@ const CSS = `
 .cfx-panel{background:#15181c;border:1px solid #262b31;border-radius:42px;corner-shape:squircle;padding:24px;box-shadow:0 22px 55px rgba(0,0,0,.32)}
 .cfx-key{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#101317;border:1px solid #23282e;border-radius:32px;corner-shape:squircle;padding:18px}
 .cfx-key-main{display:flex;gap:11px;align-items:flex-start;min-width:0}
-.cfx-dot{width:9px;height:9px;border-radius:50%;background:#6b7280;margin-top:6px;flex:none}
-.cfx-dot.on{background:#d9a441;box-shadow:0 0 0 4px rgba(217,164,65,.13)}
+.cfx-dot{width:9px;height:9px;border-radius:50%;background:#d9a441;box-shadow:0 0 0 4px rgba(217,164,65,.13);margin-top:6px;flex:none}
 .cfx-key-title{font-weight:650;font-size:15px}
 .cfx-key-sub{color:#8f959d;font-size:13px;margin-top:3px;line-height:1.45}
 .cfx-btn{border:0;background:#d9a441;color:#1a1205;border-radius:20px;corner-shape:squircle;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,transform .15s ease,opacity .15s ease;white-space:nowrap}
@@ -55,7 +69,7 @@ const CSS = `
 .cfx-status{min-height:22px;color:#d8ad58;font-size:13px;margin-top:14px}
 .cfx-foot{text-align:center;color:#5f666e;font-family:"IBM Plex Mono",monospace;font-size:12px;margin-top:19px}
 .cfx-hidden{display:none}
-@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{flex-direction:column;align-items:stretch;border-radius:26px}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
+@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{border-radius:26px}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
 `;
 
 function tick() {
@@ -175,87 +189,6 @@ function modPow(base: bigint, exponent: bigint, modulus: bigint) {
   return result;
 }
 
-function modInverse(value: bigint, modulus: bigint) {
-  let oldR = value;
-  let r = modulus;
-  let oldS = BigInt(1);
-  let s = BigInt(0);
-  while (r !== BigInt(0)) {
-    const quotient = oldR / r;
-    const nextR = oldR - quotient * r;
-    oldR = r;
-    r = nextR;
-    const nextS = oldS - quotient * s;
-    oldS = s;
-    s = nextS;
-  }
-  return ((oldS % modulus) + modulus) % modulus;
-}
-
-const SMALL_PRIMES = (() => {
-  const limit = 1000;
-  const sieve = new Array<boolean>(limit + 1).fill(true);
-  const primes: number[] = [];
-  for (let i = 2; i <= limit; i++) {
-    if (!sieve[i]) continue;
-    primes.push(i);
-    for (let j = i * i; j <= limit; j += i) sieve[j] = false;
-  }
-  return primes;
-})();
-
-function isProbablePrime(n: bigint) {
-  for (const prime of SMALL_PRIMES) {
-    const p = BigInt(prime);
-    if (n === p) return true;
-    if (n % p === BigInt(0)) return false;
-  }
-
-  let d = n - BigInt(1);
-  let s = 0;
-  while ((d & BigInt(1)) === BigInt(0)) {
-    d >>= BigInt(1);
-    s++;
-  }
-
-  for (const base of [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) {
-    let x = modPow(BigInt(base), d, n);
-    if (x === BigInt(1) || x === n - BigInt(1)) continue;
-    let composite = true;
-    for (let r = 1; r < s; r++) {
-      x = (x * x) % n;
-      if (x === n - BigInt(1)) {
-        composite = false;
-        break;
-      }
-    }
-    if (composite) return false;
-  }
-  return true;
-}
-
-async function randomPrime() {
-  let attempts = 0;
-  while (true) {
-    const bytes = randomBytes(128);
-    bytes[0] |= 0xc0;
-    bytes[127] |= 1;
-    const candidate = bytesToBigInt(bytes);
-    if (
-      (candidate - BigInt(1)) % BigInt(65537) !== BigInt(0) &&
-      isProbablePrime(candidate)
-    ) {
-      return candidate;
-    }
-    attempts++;
-    if (attempts % 6 === 0) await tick();
-  }
-}
-
-function bytesToHex(bytes: Uint8Array) {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 function encodeOwn(bytes: Uint8Array) {
   let result = "";
   let accumulator = 0;
@@ -341,8 +274,6 @@ function Logo() {
 
 export default function App() {
   const [mode, setMode] = useState<Mode>("texto");
-  const [publicKey, setPublicKey] = useState<PublicKey | null>(null);
-  const [generating, setGenerating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [result, setResult] = useState("");
@@ -363,75 +294,7 @@ export default function App() {
     link.href = LOGO_URL;
   }, []);
 
-  async function generateKey() {
-    if (
-      publicKey &&
-      !window.confirm(
-        "Si generas otra clave, lo cifrado con la anterior necesitará su clave privada anterior. ¿Seguir?",
-      )
-    ) {
-      return;
-    }
-
-    setGenerating(true);
-    setStatus("Generando clave… puede tardar unos segundos.");
-    await tick();
-
-    try {
-      const p = await randomPrime();
-      let q = await randomPrime();
-      while (q === p) q = await randomPrime();
-
-      const e = BigInt(65537);
-      const n = p * q;
-      const phi = (p - BigInt(1)) * (q - BigInt(1));
-      const d = modInverse(e, phi);
-      const huella =
-        bytesToHex(hashOwn(bigIntToBytes(n, 256), 6, 9))
-          .toUpperCase()
-          .match(/.{1,4}/g)
-          ?.join("-") ?? "";
-
-      const privateFile = {
-        aviso:
-          "Clave privada de Cifrix. Guárdala fuera de la web. No la subas a GitHub ni a Vercel. Sin ella es casi imposible descifrar.",
-        algoritmo: "Cifrix Core",
-        huella,
-        clave_privada: {
-          n: n.toString(16),
-          e: e.toString(16),
-          d: d.toString(16),
-          p: p.toString(16),
-          q: q.toString(16),
-        },
-        clave_publica: {
-          n: n.toString(16),
-          e: e.toString(16),
-        },
-      };
-
-      download(
-        "cifrix-clave-privada.json",
-        new TextEncoder().encode(JSON.stringify(privateFile, null, 2)),
-        "application/json",
-      );
-
-      setPublicKey({ n, e, huella });
-      setResult("");
-      setStatus("Clave privada descargada. Guárdala fuera de Cifrix.");
-    } catch {
-      setStatus("No se pudo generar la clave. Inténtalo otra vez.");
-    } finally {
-      setGenerating(false);
-    }
-  }
-
   async function encrypt() {
-    if (!publicKey) {
-      setStatus("Primero genera tu clave privada.");
-      return;
-    }
-
     setBusy(true);
     await tick();
 
@@ -441,7 +304,10 @@ export default function App() {
           setStatus("Escribe algo primero.");
           return;
         }
-        const packet = encryptPacket(new TextEncoder().encode(text), publicKey);
+        const packet = encryptPacket(
+          new TextEncoder().encode(text),
+          FIXED_PUBLIC_KEY,
+        );
         setResult(encodeOwn(packet));
         setCopied(false);
         setStatus("Texto cifrado.");
@@ -455,7 +321,7 @@ export default function App() {
         ];
         download(
           file.name + ".cifrix",
-          encryptPacket(serializeEntries(entries), publicKey),
+          encryptPacket(serializeEntries(entries), FIXED_PUBLIC_KEY),
         );
         setStatus("Archivo cifrado y descargado.");
       } else {
@@ -472,7 +338,7 @@ export default function App() {
         const base = folder[0].webkitRelativePath.split("/")[0] || "carpeta";
         download(
           base + ".cifrix",
-          encryptPacket(serializeEntries(entries), publicKey),
+          encryptPacket(serializeEntries(entries), FIXED_PUBLIC_KEY),
         );
         setStatus("Carpeta cifrada y descargada.");
       }
@@ -509,29 +375,16 @@ export default function App() {
         <section className="cfx-panel">
           <div className="cfx-key">
             <div className="cfx-key-main">
-              <span className={publicKey ? "cfx-dot on" : "cfx-dot"} />
+              <span className="cfx-dot" />
               <div>
                 <div className="cfx-key-title">
-                  {publicKey ? "Clave lista · " + publicKey.huella : "Sin clave"}
+                  Clave lista · {FIXED_PUBLIC_KEY.huella}
                 </div>
                 <div className="cfx-key-sub">
-                  La privada se descarga; la pública queda activa en esta sesión.
+                  Clave pública fija de Cifrix. La privada no está en la web.
                 </div>
               </div>
             </div>
-            <button
-              className="cfx-btn"
-              type="button"
-              onClick={generateKey}
-              disabled={generating || busy}
-            >
-              <KeyRound size={17} />
-              {generating
-                ? "Generando…"
-                : publicKey
-                  ? "Generar otra clave"
-                  : "Generar mi clave privada"}
-            </button>
           </div>
 
           <div className="cfx-row">
@@ -632,7 +485,7 @@ export default function App() {
             className="cfx-btn cfx-encrypt"
             type="button"
             onClick={encrypt}
-            disabled={generating || busy}
+            disabled={busy}
           >
             <Lock size={18} />
             {busy
