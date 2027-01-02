@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
+  Download,
   File as FileIcon,
   Folder as FolderIcon,
+  KeyRound,
   Lock,
   Type as TypeIcon,
 } from "lucide-react";
@@ -11,24 +13,50 @@ import {
 type Mode = "texto" | "archivo" | "carpeta";
 type PublicKey = { n: bigint; e: bigint; huella: string };
 type Entry = { path: string; data: Uint8Array };
+type StoredKey = {
+  huella: string;
+  clave_publica: { n: string; e: string };
+  clave_privada: { n: string; e: string; d: string; p: string; q: string };
+};
 
 const ALPHABET = "ZYXWVTSRQPNMKJHGFEDCBA9876543210";
+const STORAGE_KEY = "cifrix-clave-v1";
 
-const FIXED_PUBLIC_KEY: PublicKey = {
-  n: BigInt(
-    "0x" +
-      "a6d24078d65369627048f818d425f9e0552a9ff8276f8fefacee1c6491c2e0ca" +
-      "85af709c8719ca84ca8dfe1146276c5f09d5e77d3d447c2f49bc33d8dc6f88fd" +
-      "8f0359623007c7c3168ae5ad0429e21f34efc45a4002df2747a09ad82fdddbd2" +
-      "532eee66d7d79e2d00df78543b1527f5d38c1e8314814465ca8b6201d0fefceb" +
-      "f1956ad0732d10595463b994c53a281d5b516d2b6a7d188157e643a5917ded2b" +
-      "070e1bc876501f20b0a9f0656306c964cb1d70bcdb1e680cdc180e7bd348b8b4" +
-      "3fa7fda3611326ecd85da0b49622ef1cab797ab1d1d0e87812d6f74087c3f628" +
-      "e2facf02f0d13590ff2c525b3831d0046f190dc11cca67de6101a3bcc99f10bb",
-  ),
-  e: BigInt("0x10001"),
-  huella: "E12D-AAF4-0C3A",
-};
+function isHex(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]+$/i.test(value);
+}
+
+function loadStoredKey(): StoredKey | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      typeof parsed?.huella !== "string" ||
+      !isHex(parsed?.clave_publica?.n) ||
+      !isHex(parsed?.clave_publica?.e) ||
+      !isHex(parsed?.clave_privada?.n) ||
+      !isHex(parsed?.clave_privada?.e) ||
+      !isHex(parsed?.clave_privada?.d) ||
+      !isHex(parsed?.clave_privada?.p) ||
+      !isHex(parsed?.clave_privada?.q)
+    ) {
+      return null;
+    }
+    return parsed as StoredKey;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredKey(key: StoredKey) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(key));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const CSS = `
 .cfx{min-height:100vh;background:#0f1113;color:#ece7dd;font-family:"IBM Plex Sans",system-ui,sans-serif;padding:54px 20px 28px}
@@ -40,12 +68,17 @@ const CSS = `
 .cfx-panel{background:#15181c;border:1px solid #262b31;border-radius:42px;corner-shape:squircle;padding:24px;box-shadow:0 22px 55px rgba(0,0,0,.32)}
 .cfx-key{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#101317;border:1px solid #23282e;border-radius:32px;corner-shape:squircle;padding:18px}
 .cfx-key-main{display:flex;gap:11px;align-items:flex-start;min-width:0}
-.cfx-dot{width:9px;height:9px;border-radius:50%;background:#d9a441;box-shadow:0 0 0 4px rgba(217,164,65,.13);margin-top:6px;flex:none}
+.cfx-dot{width:9px;height:9px;border-radius:50%;background:#6b7280;margin-top:6px;flex:none}
+.cfx-dot.on{background:#d9a441;box-shadow:0 0 0 4px rgba(217,164,65,.13)}
 .cfx-key-title{font-weight:650;font-size:15px}
 .cfx-key-sub{color:#8f959d;font-size:13px;margin-top:3px;line-height:1.45}
+.cfx-key-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .cfx-btn{border:0;background:#d9a441;color:#1a1205;border-radius:20px;corner-shape:squircle;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,transform .15s ease,opacity .15s ease;white-space:nowrap}
 .cfx-btn:hover:not(:disabled){background:#e6b556;transform:translateY(-1px)}
 .cfx-btn:disabled{opacity:.55;cursor:wait}
+.cfx-btn-secondary{border:1px solid #2b3139;background:#1d2127;color:#e8e2d5;border-radius:20px;corner-shape:squircle;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,opacity .15s ease;white-space:nowrap}
+.cfx-btn-secondary:hover:not(:disabled){background:#242932}
+.cfx-btn-secondary:disabled{opacity:.55;cursor:wait}
 .cfx-row{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:24px 0 16px}
 .cfx-row h2{font-size:19px;margin:0;letter-spacing:-.015em}
 .cfx-tabs{display:flex;gap:4px;background:#0d0f12;border:1px solid #23282e;border-radius:24px;corner-shape:squircle;padding:4px}
@@ -69,7 +102,7 @@ const CSS = `
 .cfx-status{min-height:22px;color:#d8ad58;font-size:13px;margin-top:14px}
 .cfx-foot{text-align:center;color:#5f666e;font-family:"IBM Plex Mono",monospace;font-size:12px;margin-top:19px}
 .cfx-hidden{display:none}
-@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{border-radius:26px}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
+@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{flex-direction:column;align-items:stretch;border-radius:26px}.cfx-key-actions{justify-content:stretch}.cfx-key-actions button{flex:1}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
 `;
 
 function tick() {
@@ -189,6 +222,87 @@ function modPow(base: bigint, exponent: bigint, modulus: bigint) {
   return result;
 }
 
+function modInverse(value: bigint, modulus: bigint) {
+  let oldR = value;
+  let r = modulus;
+  let oldS = BigInt(1);
+  let s = BigInt(0);
+  while (r !== BigInt(0)) {
+    const quotient = oldR / r;
+    const nextR = oldR - quotient * r;
+    oldR = r;
+    r = nextR;
+    const nextS = oldS - quotient * s;
+    oldS = s;
+    s = nextS;
+  }
+  return ((oldS % modulus) + modulus) % modulus;
+}
+
+const SMALL_PRIMES = (() => {
+  const limit = 1000;
+  const sieve = new Array<boolean>(limit + 1).fill(true);
+  const primes: number[] = [];
+  for (let i = 2; i <= limit; i++) {
+    if (!sieve[i]) continue;
+    primes.push(i);
+    for (let j = i * i; j <= limit; j += i) sieve[j] = false;
+  }
+  return primes;
+})();
+
+function isProbablePrime(n: bigint) {
+  for (const prime of SMALL_PRIMES) {
+    const p = BigInt(prime);
+    if (n === p) return true;
+    if (n % p === BigInt(0)) return false;
+  }
+
+  let d = n - BigInt(1);
+  let s = 0;
+  while ((d & BigInt(1)) === BigInt(0)) {
+    d >>= BigInt(1);
+    s++;
+  }
+
+  for (const base of [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) {
+    let x = modPow(BigInt(base), d, n);
+    if (x === BigInt(1) || x === n - BigInt(1)) continue;
+    let composite = true;
+    for (let r = 1; r < s; r++) {
+      x = (x * x) % n;
+      if (x === n - BigInt(1)) {
+        composite = false;
+        break;
+      }
+    }
+    if (composite) return false;
+  }
+  return true;
+}
+
+async function randomPrime() {
+  let attempts = 0;
+  while (true) {
+    const bytes = randomBytes(128);
+    bytes[0] |= 0xc0;
+    bytes[127] |= 1;
+    const candidate = bytesToBigInt(bytes);
+    if (
+      (candidate - BigInt(1)) % BigInt(65537) !== BigInt(0) &&
+      isProbablePrime(candidate)
+    ) {
+      return candidate;
+    }
+    attempts++;
+    if (attempts % 6 === 0) await tick();
+  }
+}
+
+function bytesToHex(bytes: Uint8Array) {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function encodeOwn(bytes: Uint8Array) {
   let result = "";
   let accumulator = 0;
@@ -251,6 +365,22 @@ function download(name: string, data: Uint8Array, type = "application/octet-stre
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function downloadBackup(key: StoredKey) {
+  const file = {
+    aviso:
+      "Respaldo de la clave privada de Cifrix. La web guarda una copia en localStorage de este navegador. No subas este archivo a 【entity-GitHub¦canonical_name=GitHub】 ni a Vercel.",
+    algoritmo: "Cifrix Core",
+    huella: key.huella,
+    clave_privada: key.clave_privada,
+    clave_publica: key.clave_publica,
+  };
+  download(
+    "cifrix-clave-privada.json",
+    new TextEncoder().encode(JSON.stringify(file, null, 2)),
+    "application/json",
+  );
+}
+
 function formatBytes(size: number) {
   if (size < 1024) return size + " B";
   if (size < 1024 * 1024) return (size / 1024).toFixed(1) + " KB";
@@ -274,6 +404,10 @@ function Logo() {
 
 export default function App() {
   const [mode, setMode] = useState<Mode>("texto");
+  const [storedKey, setStoredKey] = useState<StoredKey | null>(() =>
+    loadStoredKey(),
+  );
+  const [generating, setGenerating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [result, setResult] = useState("");
@@ -282,6 +416,14 @@ export default function App() {
   const [status, setStatus] = useState("");
   const [copied, setCopied] = useState(false);
   const folderInput = useRef<HTMLInputElement>(null);
+
+  const publicKey: PublicKey | null = storedKey
+    ? {
+        n: BigInt("0x" + storedKey.clave_publica.n),
+        e: BigInt("0x" + storedKey.clave_publica.e),
+        huella: storedKey.huella,
+      }
+    : null;
 
   useEffect(() => {
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -294,7 +436,72 @@ export default function App() {
     link.href = LOGO_URL;
   }, []);
 
+  async function generateKey() {
+    if (
+      storedKey &&
+      !window.confirm(
+        "Si creas otra clave, se reemplazará la guardada en este navegador. Lo cifrado con la anterior necesitará su respaldo. ¿Seguir?",
+      )
+    ) {
+      return;
+    }
+
+    setGenerating(true);
+    setStatus("Creando clave… puede tardar unos segundos.");
+    await tick();
+
+    try {
+      const p = await randomPrime();
+      let q = await randomPrime();
+      while (q === p) q = await randomPrime();
+
+      const e = BigInt(65537);
+      const n = p * q;
+      const phi = (p - BigInt(1)) * (q - BigInt(1));
+      const d = modInverse(e, phi);
+      const huella =
+        bytesToHex(hashOwn(bigIntToBytes(n, 256), 6, 9))
+          .toUpperCase()
+          .match(/.{1,4}/g)
+          ?.join("-") ?? "";
+
+      const key: StoredKey = {
+        huella,
+        clave_publica: {
+          n: n.toString(16),
+          e: e.toString(16),
+        },
+        clave_privada: {
+          n: n.toString(16),
+          e: e.toString(16),
+          d: d.toString(16),
+          p: p.toString(16),
+          q: q.toString(16),
+        },
+      };
+
+      const saved = saveStoredKey(key);
+      setStoredKey(key);
+      setResult("");
+      downloadBackup(key);
+      setStatus(
+        saved
+          ? "Clave creada y guardada en este navegador. También se descargó un respaldo."
+          : "Clave creada, pero el navegador no dejó guardarla. Guarda el respaldo descargado.",
+      );
+    } catch {
+      setStatus("No se pudo crear la clave. Inténtalo otra vez.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   async function encrypt() {
+    if (!publicKey) {
+      setStatus("Primero crea tu clave privada.");
+      return;
+    }
+
     setBusy(true);
     await tick();
 
@@ -304,10 +511,7 @@ export default function App() {
           setStatus("Escribe algo primero.");
           return;
         }
-        const packet = encryptPacket(
-          new TextEncoder().encode(text),
-          FIXED_PUBLIC_KEY,
-        );
+        const packet = encryptPacket(new TextEncoder().encode(text), publicKey);
         setResult(encodeOwn(packet));
         setCopied(false);
         setStatus("Texto cifrado.");
@@ -321,7 +525,7 @@ export default function App() {
         ];
         download(
           file.name + ".cifrix",
-          encryptPacket(serializeEntries(entries), FIXED_PUBLIC_KEY),
+          encryptPacket(serializeEntries(entries), publicKey),
         );
         setStatus("Archivo cifrado y descargado.");
       } else {
@@ -338,7 +542,7 @@ export default function App() {
         const base = folder[0].webkitRelativePath.split("/")[0] || "carpeta";
         download(
           base + ".cifrix",
-          encryptPacket(serializeEntries(entries), FIXED_PUBLIC_KEY),
+          encryptPacket(serializeEntries(entries), publicKey),
         );
         setStatus("Carpeta cifrada y descargada.");
       }
@@ -375,15 +579,43 @@ export default function App() {
         <section className="cfx-panel">
           <div className="cfx-key">
             <div className="cfx-key-main">
-              <span className="cfx-dot" />
+              <span className={storedKey ? "cfx-dot on" : "cfx-dot"} />
               <div>
                 <div className="cfx-key-title">
-                  Clave lista · {FIXED_PUBLIC_KEY.huella}
+                  {storedKey ? "Clave lista · " + storedKey.huella : "Sin clave"}
                 </div>
                 <div className="cfx-key-sub">
-                  Clave pública fija de Cifrix. La privada no está en la web.
+                  {storedKey
+                    ? "Guardada en este navegador. La pública ya está activa para cifrar."
+                    : "Primero crea tu clave privada. Quedará guardada en este navegador."}
                 </div>
               </div>
+            </div>
+            <div className="cfx-key-actions">
+              {storedKey && (
+                <button
+                  className="cfx-btn-secondary"
+                  type="button"
+                  onClick={() => downloadBackup(storedKey)}
+                  disabled={generating || busy}
+                >
+                  <Download size={16} />
+                  Descargar respaldo
+                </button>
+              )}
+              <button
+                className="cfx-btn"
+                type="button"
+                onClick={generateKey}
+                disabled={generating || busy}
+              >
+                <KeyRound size={17} />
+                {generating
+                  ? "Creando…"
+                  : storedKey
+                    ? "Crear otra clave"
+                    : "Crear mi clave privada"}
+              </button>
             </div>
           </div>
 
@@ -485,7 +717,7 @@ export default function App() {
             className="cfx-btn cfx-encrypt"
             type="button"
             onClick={encrypt}
-            disabled={busy}
+            disabled={generating || busy || !publicKey}
           >
             <Lock size={18} />
             {busy
