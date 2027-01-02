@@ -702,6 +702,7 @@ export default function App() {
     'cargando',
   );
   const [loadWarning, setLoadWarning] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [existingRecordId, setExistingRecordId] = useState<string | null>(null);
   const [privatePem, setPrivatePem] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -753,6 +754,10 @@ export default function App() {
      es la primera vez: toca generar el par de claves. */
   useEffect(() => {
     let cancelled = false;
+    if (loadAttempt > 0) {
+      setKeyStatus('cargando');
+      setLoadWarning(null);
+    }
     (async () => {
       try {
         const data = await recordsApi("records.list", {
@@ -785,14 +790,14 @@ export default function App() {
         setLoadWarning(
           e instanceof Error && e.message.includes('no se ha podido leer')
             ? 'La clave pública guardada no se ha podido leer. Genera unas claves nuevas para seguir cifrando.'
-            : `No se ha podido comprobar si ya había una clave pública guardada. Error exacto: ${formatExactError(e)}`,
+            : `No se ha podido comprobar si ya había una clave pública guardada. No falta ningún archivo de Cifrix: es el guardado el que no responde. Puedes generar unas claves nuevas y cifrar en esta sesión; si al guardar sigue fallando, la clave pública no quedará guardada para la próxima vez. Error exacto: ${formatExactError(e)}`,
         );
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadAttempt]);
 
   const folderName =
     folderFiles[0]?.path.includes('/')
@@ -1318,10 +1323,19 @@ export default function App() {
                       Cifrix; el propio Cifrix no descifra nada.
                     </p>
                     {loadWarning && (
-                      <p className="sq-lg mt-4 flex max-w-2xl items-start gap-2.5 bg-[var(--danger-bg)] px-4 py-3.5 text-sm leading-relaxed text-[var(--danger)]">
-                        <AlertTriangle size={17} className="mt-0.5 shrink-0" />
-                        <span>{loadWarning}</span>
-                      </p>
+                      <>
+                        <p className="sq-lg mt-4 flex max-w-2xl items-start gap-2.5 bg-[var(--danger-bg)] px-4 py-3.5 text-sm leading-relaxed text-[var(--danger)]">
+                          <AlertTriangle size={17} className="mt-0.5 shrink-0" />
+                          <span>{loadWarning}</span>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setLoadAttempt((n) => n + 1)}
+                          className="sq-md mt-3 bg-[var(--surface-3)] px-3.5 py-2 text-[13px] font-medium shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:bg-[var(--line)]"
+                        >
+                          Volver a comprobar la clave guardada
+                        </button>
+                      </>
                     )}
                     {keyError && (
                       <p
