@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -14,47 +14,48 @@ type PublicKey = { n: bigint; e: bigint; huella: string };
 type Entry = { path: string; data: Uint8Array };
 
 const ALPHABET = "ZYXWVTSRQPNMKJHGFEDCBA9876543210";
+
 const CSS = `
-.cfx{min-height:100vh;background:#0f1113;color:#ece7dd;font-family:"IBM Plex Sans",system-ui,sans-serif;padding:42px 20px 28px}
+.cfx{min-height:100vh;background:#0f1113;color:#ece7dd;font-family:"IBM Plex Sans",system-ui,sans-serif;padding:54px 20px 28px}
 .cfx *{box-sizing:border-box}
-.cfx-wrap{max-width:860px;margin:0 auto}
-.cfx-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.cfx-wrap{max-width:820px;margin:0 auto}
+.cfx-head{display:flex;align-items:center;gap:14px;margin-bottom:24px}
 .cfx-head h1{font-size:29px;line-height:1;margin:0;letter-spacing:-.025em;font-weight:650}
 .cfx-tag{border:1px solid rgba(217,164,65,.34);background:rgba(217,164,65,.1);color:#e3b45c;border-radius:999px;padding:5px 9px;font-size:10px;letter-spacing:.15em;font-weight:650}
-.cfx-panel{background:#14171a;border:1px solid rgba(255,255,255,.08);border-radius:30px;corner-shape:squircle;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
-.cfx-key{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#101317;border:1px solid rgba(255,255,255,.07);border-radius:22px;corner-shape:squircle;padding:16px 18px}
+.cfx-panel{background:#15181c;border:1px solid #262b31;border-radius:42px;corner-shape:squircle;padding:24px;box-shadow:0 22px 55px rgba(0,0,0,.32)}
+.cfx-key{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#101317;border:1px solid #23282e;border-radius:32px;corner-shape:squircle;padding:18px}
 .cfx-key-main{display:flex;gap:11px;align-items:flex-start;min-width:0}
 .cfx-dot{width:9px;height:9px;border-radius:50%;background:#6b7280;margin-top:6px;flex:none}
 .cfx-dot.on{background:#d9a441;box-shadow:0 0 0 4px rgba(217,164,65,.13)}
 .cfx-key-title{font-weight:650;font-size:15px}
 .cfx-key-sub{color:#8f959d;font-size:13px;margin-top:3px;line-height:1.45}
-.cfx-btn{border:0;background:#d9a441;color:#1a1205;border-radius:16px;corner-shape:squircle;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,transform .15s ease,opacity .15s ease;white-space:nowrap}
+.cfx-btn{border:0;background:#d9a441;color:#1a1205;border-radius:20px;corner-shape:squircle;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,transform .15s ease,opacity .15s ease;white-space:nowrap}
 .cfx-btn:hover:not(:disabled){background:#e6b556;transform:translateY(-1px)}
 .cfx-btn:disabled{opacity:.55;cursor:wait}
 .cfx-row{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:24px 0 16px}
 .cfx-row h2{font-size:19px;margin:0;letter-spacing:-.015em}
-.cfx-tabs{display:flex;gap:4px;background:#0d0f12;border:1px solid rgba(255,255,255,.07);border-radius:18px;corner-shape:squircle;padding:4px}
-.cfx-tab{border:1px solid transparent;background:transparent;color:#9aa0a6;border-radius:14px;corner-shape:squircle;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:background .15s ease,color .15s ease}
+.cfx-tabs{display:flex;gap:4px;background:#0d0f12;border:1px solid #23282e;border-radius:24px;corner-shape:squircle;padding:4px}
+.cfx-tab{border:1px solid transparent;background:transparent;color:#9aa0a6;border-radius:18px;corner-shape:squircle;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:background .15s ease,color .15s ease}
 .cfx-tab:hover{color:#e8e2d5}
-.cfx-tab.active{background:#23272e;border-color:rgba(255,255,255,.09);color:#fff}
-.cfx-label{display:flex;justify-content:space-between;color:#8f959d;font-size:11px;font-weight:650;letter-spacing:.14em;margin:18px 2px 8px}
+.cfx-tab.active{background:#262b32;border-color:#30363f;color:#fff}
+.cfx-label{display:flex;justify-content:space-between;color:#969da6;font-size:11px;font-weight:650;letter-spacing:.14em;margin:18px 2px 8px}
 .cfx-label span:last-child{letter-spacing:0;font-weight:500;text-transform:none}
-.cfx-text{width:100%;min-height:136px;background:#0c0e11;border:1px solid rgba(255,255,255,.09);border-radius:22px;corner-shape:squircle;padding:16px;color:#f0eadf;font:inherit;line-height:1.55;outline:none;resize:vertical;transition:border-color .15s ease,box-shadow .15s ease}
+.cfx-text{width:100%;min-height:128px;background:#0d0f12;border:1px solid #23282e;border-radius:32px;corner-shape:squircle;padding:17px;color:#f0eadf;font:inherit;line-height:1.55;outline:none;resize:vertical;transition:border-color .15s ease,box-shadow .15s ease}
 .cfx-text::placeholder{color:#646b73}
 .cfx-text:focus{border-color:rgba(217,164,65,.55);box-shadow:0 0 0 3px rgba(217,164,65,.13)}
 .cfx-encrypt{width:100%;padding:15px 18px;font-size:16px;margin-top:16px}
 .cfx-result-wrap{position:relative}
-.cfx-result{font-family:"IBM Plex Mono",monospace;font-size:13px;min-height:124px;padding-right:112px;word-break:break-all}
-.cfx-copy{position:absolute;top:12px;right:12px;border:1px solid rgba(255,255,255,.1);background:#1b1f24;color:#e8e2d5;border-radius:13px;corner-shape:squircle;padding:8px 11px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cfx-result{font-family:"IBM Plex Mono",monospace;font-size:13px;min-height:118px;padding-right:112px;word-break:break-all}
+.cfx-copy{position:absolute;top:12px;right:12px;border:1px solid #2b3139;background:#1d2127;color:#e8e2d5;border-radius:16px;corner-shape:squircle;padding:8px 11px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .cfx-copy:hover{background:#242932}
-.cfx-drop{display:block;border:1px dashed rgba(255,255,255,.17);background:#0c0e11;border-radius:22px;corner-shape:squircle;padding:36px 20px;text-align:center;color:#9aa0a6;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.cfx-drop{display:block;border:1px dashed #2b3139;background:#0d0f12;border-radius:32px;corner-shape:squircle;padding:36px 20px;text-align:center;color:#9aa0a6;cursor:pointer;transition:border-color .15s ease,background .15s ease}
 .cfx-drop:hover{border-color:rgba(217,164,65,.5);background:#0e1013}
-.cfx-drop strong{display:block;color:#ece7dd;font-size:15px;margin-bottom:5px}
+.cfx-drop strong{display:block;color:#ece7dd;font-size:15px;margin-bottom:5px;word-break:break-word}
 .cfx-drop span{font-size:13px}
 .cfx-status{min-height:22px;color:#d8ad58;font-size:13px;margin-top:14px}
 .cfx-foot{text-align:center;color:#5f666e;font-family:"IBM Plex Mono",monospace;font-size:12px;margin-top:19px}
 .cfx-hidden{display:none}
-@media(max-width:640px){.cfx{padding:26px 14px 22px}.cfx-panel{padding:16px;border-radius:26px}.cfx-key{flex-direction:column;align-items:stretch}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-result{padding-right:16px;padding-top:52px}}
+@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{flex-direction:column;align-items:stretch;border-radius:26px}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
 `;
 
 function tick() {
@@ -111,6 +112,7 @@ function hashOwn(input: Uint8Array, outputLength: number, domain: number) {
     0xc0ac29b7, 0xc97c50dd, 0x3f84d5b5, 0xb5470917,
   ]);
   const data = concatBytes([new Uint8Array([domain]), input]);
+
   for (let offset = 0; offset < data.length; offset += 64) {
     const block = data.subarray(offset, Math.min(offset + 64, data.length));
     for (let i = 0; i < block.length; i++) {
@@ -118,6 +120,7 @@ function hashOwn(input: Uint8Array, outputLength: number, domain: number) {
     }
     permute(state, 12);
   }
+
   state[15] ^= data.length;
   permute(state, 24);
 
@@ -173,19 +176,25 @@ function modPow(base: bigint, exponent: bigint, modulus: bigint) {
 }
 
 function modInverse(value: bigint, modulus: bigint) {
-  let [oldR, r] = [value, modulus];
-  let [oldS, s] = [BigInt(1), BigInt(0)];
+  let oldR = value;
+  let r = modulus;
+  let oldS = BigInt(1);
+  let s = BigInt(0);
   while (r !== BigInt(0)) {
     const quotient = oldR / r;
-    [oldR, r] = [r, oldR - quotient * r];
-    [oldS, s] = [s, oldS - quotient * s];
+    const nextR = oldR - quotient * r;
+    oldR = r;
+    r = nextR;
+    const nextS = oldS - quotient * s;
+    oldS = s;
+    s = nextS;
   }
   return ((oldS % modulus) + modulus) % modulus;
 }
 
 const SMALL_PRIMES = (() => {
   const limit = 1000;
-  const sieve = new Array(limit + 1).fill(true);
+  const sieve = new Array<boolean>(limit + 1).fill(true);
   const primes: number[] = [];
   for (let i = 2; i <= limit; i++) {
     if (!sieve[i]) continue;
@@ -201,12 +210,14 @@ function isProbablePrime(n: bigint) {
     if (n === p) return true;
     if (n % p === BigInt(0)) return false;
   }
+
   let d = n - BigInt(1);
   let s = 0;
   while ((d & BigInt(1)) === BigInt(0)) {
     d >>= BigInt(1);
     s++;
   }
+
   for (const base of [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) {
     let x = modPow(BigInt(base), d, n);
     if (x === BigInt(1) || x === n - BigInt(1)) continue;
@@ -230,7 +241,10 @@ async function randomPrime() {
     bytes[0] |= 0xc0;
     bytes[127] |= 1;
     const candidate = bytesToBigInt(bytes);
-    if ((candidate - BigInt(1)) % BigInt(65537) !== BigInt(0) && isProbablePrime(candidate)) {
+    if (
+      (candidate - BigInt(1)) % BigInt(65537) !== BigInt(0) &&
+      isProbablePrime(candidate)
+    ) {
       return candidate;
     }
     attempts++;
@@ -240,10 +254,6 @@ async function randomPrime() {
 
 function bytesToHex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function bigIntToHex(value: bigint) {
-  return value.toString(16);
 }
 
 function encodeOwn(bytes: Uint8Array) {
@@ -276,7 +286,11 @@ function encryptPacket(data: Uint8Array, key: PublicKey) {
   block[0] = (block[0] & 0x3f) | 0x40;
   block.set(hashOwn(secret, 4, 7), 219);
   block.set(secret, 223);
-  const protectedSecret = bigIntToBytes(modPow(bytesToBigInt(block), key.e, key.n), 256);
+
+  const protectedSecret = bigIntToBytes(
+    modPow(bytesToBigInt(block), key.e, key.n),
+    256,
+  );
 
   return concatBytes([protectedSecret, nonce, tag, cipher]);
 }
@@ -298,18 +312,20 @@ function download(name: string, data: Uint8Array, type = "application/octet-stre
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
+  document.body.appendChild(link);
   link.click();
+  link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function formatBytes(size: number) {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MB`;
+  if (size < 1024) return size + " B";
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + " KB";
+  return (size / 1024 / 1024).toFixed(1) + " MB";
 }
 
 function Logo() {
-  return[STRIPPED 18 bytes]"48" height="48" viewBox="0 0 48 48" aria-label="Cifrix">
+  return[STRIPPED 18 bytes]"52" height="52" viewBox="0 0 48 48" aria-label="Cifrix">
       <rect x="2" y="2" width="44" height="44" rx="15" fill="#15181c" stroke="#d9a441" strokeWidth="2.5" />
       <path d="M33.5 16.5A11 11 0 1 0 33.5 31.5" fill="none" stroke="#f3eee3" strokeWidth="4.5" strokeLinecap="round" />
       <circle cx="24" cy="24" r="3.2" fill="#d9a441" />
@@ -331,7 +347,11 @@ export default function App() {
   const folderInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const svg = [STRIPPED 332 bytes];
+    const svg =
+      [STRIPPED 62 bytes] +
+      '<rect x="2" y="2" width="44" height="44" rx="15" fill="#15181c" stroke="#d9a441" stroke-width="2.5"/>' +
+      '<path d="M33.5 16.5A11 11 0 1 0 33.5 31.5" fill="none" stroke="#f3eee3" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<circle cx="24" cy="24" r="3.2" fill="#d9a441"/></svg>';
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) {
       link = document.createElement("link");
@@ -339,21 +359,21 @@ export default function App() {
       document.head.appendChild(link);
     }
     link.type = "image/svg+xml";
-    link.href = `data:image/svg+xml,[STRIPPED];
-    document.title = "Cifrix";
+    link.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   }, []);
 
-  const folderName = useMemo(() => {
-    const path = folder[0]?.webkitRelativePath || "";
-    return path.split("/")[0] || "carpeta";
-  }, [folder]);
-
   async function generateKey() {
-    if (publicKey && !window.confirm("Lo cifrado con la clave anterior necesitará su privada anterior. ¿Generar otra clave?")) {
+    if (
+      publicKey &&
+      !window.confirm(
+        "Si generas otra clave, lo cifrado con la anterior necesitará su clave privada anterior. ¿Seguir?",
+      )
+    ) {
       return;
     }
+
     setGenerating(true);
-    setStatus("Generando tu clave… puede tardar unos segundos.");
+    setStatus("Generando clave… puede tardar unos segundos.");
     await tick();
 
     try {
@@ -365,23 +385,27 @@ export default function App() {
       const n = p * q;
       const phi = (p - BigInt(1)) * (q - BigInt(1));
       const d = modInverse(e, phi);
-      const huellaBytes = hashOwn(bigIntToBytes(n, 256), 6, 9);
-      const huella = bytesToHex(huellaBytes).toUpperCase().replace(/(.{4})(?=.)/g, "$1-");
+      const huella =
+        bytesToHex(hashOwn(bigIntToBytes(n, 256), 6, 9))
+          .toUpperCase()
+          .match(/.{1,4}/g)
+          ?.join("-") ?? "";
 
       const privateFile = {
-        aviso: "Clave privada de Cifrix. Guárdala fuera de la web. No la subas a GitHub ni a Vercel.",
+        aviso:
+          "Clave privada de Cifrix. Guárdala fuera de la web. No la subas a GitHub ni a Vercel. Sin ella es casi imposible descifrar.",
         algoritmo: "Cifrix Core",
         huella,
         clave_privada: {
-          n: bigIntToHex(n),
-          e: bigIntToHex(e),
-          d: bigIntToHex(d),
-          p: bigIntToHex(p),
-          q: bigIntToHex(q),
+          n: n.toString(16),
+          e: e.toString(16),
+          d: d.toString(16),
+          p: p.toString(16),
+          q: q.toString(16),
         },
         clave_publica: {
-          n: bigIntToHex(n),
-          e: bigIntToHex(e),
+          n: n.toString(16),
+          e: e.toString(16),
         },
       };
 
@@ -390,6 +414,7 @@ export default function App() {
         new TextEncoder().encode(JSON.stringify(privateFile, null, 2)),
         "application/json",
       );
+
       setPublicKey({ n, e, huella });
       setResult("");
       setStatus("Clave privada descargada. Guárdala fuera de Cifrix.");
@@ -407,43 +432,52 @@ export default function App() {
     }
 
     setBusy(true);
-    setStatus("");
     await tick();
 
     try {
       if (mode === "texto") {
         if (!text) {
-          setStatus("Escribe o pega un texto primero.");
+          setStatus("Escribe algo primero.");
           return;
         }
-        setResult(encodeOwn(encryptPacket(new TextEncoder().encode(text), publicKey)));
+        const packet = encryptPacket(new TextEncoder().encode(text), publicKey);
+        setResult(encodeOwn(packet));
+        setCopied(false);
         setStatus("Texto cifrado.");
       } else if (mode === "archivo") {
         if (!file) {
           setStatus("Selecciona un archivo primero.");
           return;
         }
-        const data = new Uint8Array(await file.arrayBuffer());
-        const packet = encryptPacket(serializeEntries([{ path: file.name, data }]), publicKey);
-        download(`${file.name}.cifrix`, packet);
+        const entries: Entry[] = [
+          { path: file.name, data: new Uint8Array(await file.arrayBuffer()) },
+        ];
+        download(
+          file.name + ".cifrix",
+          encryptPacket(serializeEntries(entries), publicKey),
+        );
         setStatus("Archivo cifrado y descargado.");
       } else {
-        if (!folder.length) {
+        if (folder.length === 0) {
           setStatus("Selecciona una carpeta primero.");
           return;
         }
-        const entries: Entry[] = [];
-        for (const item of folder) {
-          entries.push({
+        const entries: Entry[] = await Promise.all(
+          folder.map(async (item) => ({
             path: item.webkitRelativePath || item.name,
             data: new Uint8Array(await item.arrayBuffer()),
-          });
-        }
-        download(`${folderName}.cifrix`, encryptPacket(serializeEntries(entries), publicKey));
-        setStatus(`Carpeta cifrada y descargada: ${folder.length} archivos.`);
+          })),
+        );
+        const base =
+          folder[0].webkitRelativePath.split("/")[0] || "carpeta";
+        download(
+          base + ".cifrix",
+          encryptPacket(serializeEntries(entries), publicKey),
+        );
+        setStatus("Carpeta cifrada y descargada.");
       }
     } catch {
-      setStatus("No se pudo cifrar. Revisa el contenido e inténtalo otra vez.");
+      setStatus("No se pudo cifrar. Inténtalo otra vez.");
     } finally {
       setBusy(false);
     }
@@ -451,12 +485,16 @@ export default function App() {
 
   async function copyResult() {
     if (!result) return;
-    await navigator.clipboard.writeText(result);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1400);
+    try {
+      await navigator.clipboard.writeText(result);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setStatus("No se pudo copiar automáticamente.");
+    }
   }
 
-  const title = mode === "texto" ? "Cifrar texto" : mode === "archivo" ? "Cifrar archivo" : "Cifrar carpeta";
+  const folderSize = folder.reduce((sum, item) => sum + item.size, 0);
 
   return (
     <main className="cfx">
@@ -471,32 +509,53 @@ export default function App() {
         <section className="cfx-panel">
           <div className="cfx-key">
             <div className="cfx-key-main">
-              <span className={`cfx-dot${publicKey ? " on" : ""}`} />
+              <span className={publicKey ? "cfx-dot on" : "cfx-dot"} />
               <div>
                 <div className="cfx-key-title">
-                  {publicKey ? `Clave lista · ${publicKey.huella}` : "Sin clave"}
+                  {publicKey ? "Clave lista · " + publicKey.huella : "Sin clave"}
                 </div>
                 <div className="cfx-key-sub">
                   La privada se descarga; la pública queda activa en esta sesión.
                 </div>
               </div>
             </div>
-            <button className="cfx-btn" onClick={generateKey} disabled={generating}>
+            <button
+              className="cfx-btn"
+              type="button"
+              onClick={generateKey}
+              disabled={generating || busy}
+            >
               <KeyRound size={17} />
-              {generating ? "Generando…" : publicKey ? "Generar otra clave" : "Generar mi clave privada"}
+              {generating
+                ? "Generando…"
+                : publicKey
+                  ? "Generar otra clave"
+                  : "Generar mi clave privada"}
             </button>
           </div>
 
           <div className="cfx-row">
-            <h2>{title}</h2>
+            <h2>Cifrar</h2>
             <div className="cfx-tabs">
-              <button className={`cfx-tab${mode === "texto" ? " active" : ""}`} onClick={() => setMode("texto")}>
+              <button
+                type="button"
+                className={mode === "texto" ? "cfx-tab active" : "cfx-tab"}
+                onClick={() => setMode("texto")}
+              >
                 <TypeIcon size={16} /> Texto
               </button>
-              <button className={`cfx-tab${mode === "archivo" ? " active" : ""}`} onClick={() => setMode("archivo")}>
+              <button
+                type="button"
+                className={mode === "archivo" ? "cfx-tab active" : "cfx-tab"}
+                onClick={() => setMode("archivo")}
+              >
                 <FileIcon size={16} /> Archivo
               </button>
-              <button className={`cfx-tab${mode === "carpeta" ? " active" : ""}`} onClick={() => setMode("carpeta")}>
+              <button
+                type="button"
+                className={mode === "carpeta" ? "cfx-tab active" : "cfx-tab"}
+                onClick={() => setMode("carpeta")}
+              >
                 <FolderIcon size={16} /> Carpeta
               </button>
             </div>
@@ -512,67 +571,93 @@ export default function App() {
                 className="cfx-text"
                 value={text}
                 onChange={(event) => setText(event.target.value)}
-                placeholder="Escribe o pega el texto…"
+                placeholder="Escribe lo que quieres cifrar"
               />
             </>
           )}
 
           {mode === "archivo" && (
             <>
+              <div className="cfx-label">
+                <span>ARCHIVO</span>
+                <span>{file ? formatBytes(file.size) : ""}</span>
+              </div>
               <label className="cfx-drop" htmlFor="cifrix-file">
                 <strong>{file ? file.name : "Seleccionar archivo"}</strong>
-                <span>{file ? formatBytes(file.size) : "Saldrá cifrado como .cifrix"}</span>
+                <span>Saldrá cifrado como .cifrix</span>
               </label>
               <input
                 id="cifrix-file"
                 className="cfx-hidden"
                 type="file"
-                onChange={(event) => setFile(event.target.files?.[0] || null)}
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               />
             </>
           )}
 
           {mode === "carpeta" && (
             <>
+              <div className="cfx-label">
+                <span>CARPETA</span>
+                <span>{folder.length ? formatBytes(folderSize) : ""}</span>
+              </div>
               <label className="cfx-drop" htmlFor="cifrix-folder">
-                <strong>{folder.length ? folderName : "Seleccionar carpeta"}</strong>
-                <span>
+                <strong>
                   {folder.length
-                    ? `${folder.length} archivos · ${formatBytes(folder.reduce((sum, item) => sum + item.size, 0))}`
-                    : "Se cifra completa en un solo .cifrix"}
-                </span>
+                    ? folder.length + " archivos seleccionados"
+                    : "Seleccionar carpeta completa"}
+                </strong>
+                <span>Saldrá un solo paquete cifrado .cifrix</span>
               </label>
               <input
                 id="cifrix-folder"
-                ref={folderInput}
+                ref={(element) => {
+                  folderInput.current = element;
+                  if (element) {
+                    element.setAttribute("webkitdirectory", "");
+                    element.setAttribute("directory", "");
+                  }
+                }}
                 className="cfx-hidden"
                 type="file"
                 multiple
-                onChange={(event) => setFolder(Array.from(event.target.files || []))}
-                {...({ webkitdirectory: "" } as Record<string, string>)}
+                onChange={(event) =>
+                  setFolder(Array.from(event.target.files ?? []))
+                }
               />
             </>
           )}
 
-          <button className="cfx-btn cfx-encrypt" onClick={encrypt} disabled={busy || generating}>
+          <button
+            className="cfx-btn cfx-encrypt"
+            type="button"
+            onClick={encrypt}
+            disabled={generating || busy}
+          >
             <Lock size={18} />
-            {busy ? "Cifrando…" : "Cifrar"}
+            {busy
+              ? "Cifrando…"
+              : mode === "texto"
+                ? "Cifrar"
+                : mode === "archivo"
+                  ? "Cifrar archivo"
+                  : "Cifrar carpeta"}
           </button>
 
           {mode === "texto" && (
             <>
               <div className="cfx-label">
                 <span>RESULTADO</span>
-                <span>{result.length} caracteres</span>
+                <span>{result ? result.length + " caracteres" : ""}</span>
               </div>
               <div className="cfx-result-wrap">
                 <textarea
                   className="cfx-text cfx-result"
                   value={result}
                   readOnly
-                  placeholder="El resultado aparecerá aquí."
+                  placeholder="Aquí saldrá el texto cifrado"
                 />
-                <button className="cfx-copy" onClick={copyResult} disabled={!result}>
+                <button className="cfx-copy" type="button" onClick={copyResult}>
                   {copied ? <Check size={15} /> : <Copy size={15} />}
                   {copied ? "Copiado" : "Copiar"}
                 </button>
@@ -580,7 +665,9 @@ export default function App() {
             </>
           )}
 
-          <div className="cfx-status" aria-live="polite">{status}</div>
+          <div className="cfx-status" aria-live="polite">
+            {status}
+          </div>
         </section>
 
         <footer className="cfx-foot">Cifrix Core · solo cifra</footer>
