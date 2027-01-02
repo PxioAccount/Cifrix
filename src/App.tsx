@@ -67,12 +67,13 @@ const CSS = `
 .cfx-tag{border:1px solid rgba(217,164,65,.34);background:rgba(217,164,65,.1);color:#e3b45c;border-radius:999px;padding:5px 9px;font-size:10px;letter-spacing:.15em;font-weight:650}
 .cfx-panel{background:#15181c;border:1px solid #262b31;border-radius:42px;corner-shape:squircle;padding:24px;box-shadow:0 22px 55px rgba(0,0,0,.32)}
 .cfx-key{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#101317;border:1px solid #23282e;border-radius:32px;corner-shape:squircle;padding:18px}
-.cfx-key-main{display:flex;gap:11px;align-items:flex-start;min-width:0}
+.cfx-key-main{display:flex;flex:1;gap:11px;align-items:flex-start;min-width:0}
 .cfx-dot{width:9px;height:9px;border-radius:50%;background:#6b7280;margin-top:6px;flex:none}
 .cfx-dot.on{background:#d9a441;box-shadow:0 0 0 4px rgba(217,164,65,.13)}
-.cfx-key-title{font-weight:650;font-size:15px}
+.cfx-key-title{font-weight:650;font-size:15px;white-space:nowrap}
 .cfx-key-sub{color:#8f959d;font-size:13px;margin-top:3px;line-height:1.45}
-.cfx-key-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.cfx-key-actions{display:flex;flex-direction:column;gap:8px;width:210px;flex:none}
+.cfx-key-actions button{width:100%}
 .cfx-btn{border:0;background:#d9a441;color:#1a1205;border-radius:20px;corner-shape:squircle;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s ease,transform .15s ease,opacity .15s ease;white-space:nowrap}
 .cfx-btn:hover:not(:disabled){background:#e6b556;transform:translateY(-1px)}
 .cfx-btn:disabled{opacity:.55;cursor:wait}
@@ -93,6 +94,7 @@ const CSS = `
 .cfx-encrypt{width:100%;padding:15px 18px;font-size:16px;margin-top:16px}
 .cfx-result-wrap{position:relative}
 .cfx-result{font-family:"IBM Plex Mono",monospace;font-size:13px;min-height:118px;padding-right:112px;word-break:break-all}
+.cfx-result::placeholder{font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px}
 .cfx-copy{position:absolute;top:12px;right:12px;border:1px solid #2b3139;background:#1d2127;color:#e8e2d5;border-radius:16px;corner-shape:squircle;padding:8px 11px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .cfx-copy:hover{background:#242932}
 .cfx-drop{display:block;border:1px dashed #2b3139;background:#0d0f12;border-radius:32px;corner-shape:squircle;padding:36px 20px;text-align:center;color:#9aa0a6;cursor:pointer;transition:border-color .15s ease,background .15s ease}
@@ -102,7 +104,7 @@ const CSS = `
 .cfx-status{min-height:22px;color:#d8ad58;font-size:13px;margin-top:14px}
 .cfx-foot{text-align:center;color:#5f666e;font-family:"IBM Plex Mono",monospace;font-size:12px;margin-top:19px}
 .cfx-hidden{display:none}
-@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{flex-direction:column;align-items:stretch;border-radius:26px}.cfx-key-actions{justify-content:stretch}.cfx-key-actions button{flex:1}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
+@media(max-width:640px){.cfx{padding:28px 14px 22px}.cfx-panel{padding:16px;border-radius:34px}.cfx-key{flex-direction:column;align-items:stretch;border-radius:26px}.cfx-key-actions{width:100%}.cfx-row{flex-direction:column;align-items:stretch}.cfx-tabs{width:100%}.cfx-tab{flex:1;justify-content:center;padding-inline:7px}.cfx-text,.cfx-drop{border-radius:26px}.cfx-result{padding-right:16px;padding-top:52px}}
 `;
 
 function tick() {
