@@ -520,7 +520,7 @@ const LOGO_SVG =
 
 function Logo() {
   return (
-    <svg viewBox="0 0 64 64" className="h-[52px] w-[52px] shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 64 64" className="h-[60px] w-[60px] shrink-0" aria-hidden="true">
       <rect x="3" y="3" width="58" height="58" rx="18" fill="#14171a" stroke="#d9a441" strokeWidth="3" />
       <rect x="8" y="8" width="48" height="48" rx="14" fill="none" stroke="#d9a441" strokeOpacity="0.35" strokeWidth="1" />
       <path d={LOGO_ARC} fill="none" stroke="#ece9e2" strokeWidth="6.5" strokeLinecap="round" />
@@ -718,26 +718,26 @@ export default function App() {
   return (
     <div
       data-safe-area-inset-root
-      className="min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--text)]"
+      className="dot-bg min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--text)]"
       style={{ boxSizing: 'border-box', paddingTop: 'var(--safe-area-inset-top)' }}
     >
-      <div className="mx-auto w-full max-w-[920px] px-4 pb-10 pt-6 sm:px-6 sm:pt-10">
-        <header className="mb-6 flex flex-wrap items-center gap-3.5">
+      <div className="mx-auto w-full max-w-[880px] px-4 pb-8 pt-5 sm:px-6 sm:pt-8">
+        <header className="mb-5 flex flex-wrap items-center gap-4">
           <Logo />
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-[22px] font-semibold leading-none tracking-tight">Cifrix</span>
-            <span className="mono sq-xs border border-[#d9a441]/40 px-2 py-1 text-[10px] font-medium leading-none tracking-[0.18em] text-[var(--accent)]">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+            <span className="text-[28px] font-semibold leading-none tracking-tight">Cifrix</span>
+            <span className="mono sq-xs border border-[#d9a441]/25 bg-[#d9a441]/10 px-2.5 py-1.5 text-[10px] font-medium leading-none tracking-[0.18em] text-[var(--accent)]">
               SOLO CIFRA
             </span>
           </div>
         </header>
 
-        <main className="panel-in sq-lg border border-[var(--border)] bg-[var(--panel)] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-7">
+        <main className="panel-in panel-surface sq-lg border border-[var(--border)] bg-[var(--panel)] p-4 sm:p-6">
           {/* Clave */}
           <div
             ref={keyCardRef}
-            className={`sq border bg-[var(--inner)] p-4 transition-colors duration-300 sm:p-5 ${
-              highlightKey ? 'border-[#d9a441]/70' : 'border-[var(--border)]'
+            className={`sq border bg-[var(--card)] p-4 transition-colors duration-300 sm:p-5 ${
+              highlightKey ? 'border-[#d9a441]/60' : 'border-[var(--border)]'
             }`}
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -750,8 +750,13 @@ export default function App() {
                   />
                   {publicKey ? 'Clave lista' : 'Sin clave'}
                 </p>
-                <p className="mono mt-1.5 min-h-[18px] pl-5 text-xs text-zinc-500">
-                  {publicKey ? `Huella ${publicKey.fingerprint}` : ' '}
+                {publicKey && (
+                  <p className="mono mt-1.5 pl-5 text-xs text-zinc-400">
+                    Huella {publicKey.fingerprint}
+                  </p>
+                )}
+                <p className="mt-1.5 pl-5 text-[13px] leading-snug text-zinc-500">
+                  La privada se descarga; la pública queda activa en esta sesión.
                 </p>
               </div>
               {publicKey ? (
@@ -759,7 +764,7 @@ export default function App() {
                   type="button"
                   disabled={busy}
                   onClick={() => setConfirmRegenerate(true)}
-                  className="sq-sm inline-flex min-h-[46px] w-full items-center justify-center gap-2 border border-zinc-700 px-5 font-medium text-zinc-100 hover:border-[#d9a441]/70 hover:text-white disabled:opacity-50 sm:w-auto"
+                  className="sq-sm inline-flex min-h-[46px] w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-white/[0.03] px-5 font-medium text-zinc-100 hover:border-[#d9a441]/50 hover:bg-white/[0.06] hover:text-white disabled:opacity-50 sm:w-auto"
                 >
                   <KeyRound size={17} className="text-[var(--accent)]" />
                   Generar otra clave
@@ -794,7 +799,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setConfirmRegenerate(false)}
-                    className="sq-sm inline-flex min-h-[42px] items-center border border-zinc-700 px-4 text-sm font-medium text-zinc-200 hover:border-zinc-500"
+                    className="sq-sm inline-flex min-h-[42px] items-center border border-[var(--border-strong)] bg-white/[0.03] px-4 text-sm font-medium text-zinc-200 hover:bg-white/[0.06] hover:text-white"
                   >
                     Cancelar
                   </button>
@@ -811,12 +816,12 @@ export default function App() {
           </div>
 
           {/* Modos */}
-          <div className="mb-5 mt-7 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <h1 className="text-lg font-semibold tracking-tight">{MODE_TITLES[mode]}</h1>
+          <div className="mb-4 mt-6 flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
+            <h1 className="text-xl font-semibold tracking-tight">{MODE_TITLES[mode]}</h1>
             <div
               role="tablist"
               aria-label="Modo de cifrado"
-              className="sq-sm grid grid-cols-3 gap-1 border border-[var(--border)] bg-[var(--inner)] p-1 md:w-[380px]"
+              className="field-surface sq-sm grid grid-cols-3 gap-1.5 border border-[var(--border)] bg-[var(--field)] p-1.5 md:w-[380px]"
             >
               {tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -828,10 +833,10 @@ export default function App() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => changeMode(tab.id)}
-                    className={`sq-xs inline-flex min-h-[42px] items-center justify-center gap-1.5 px-2 text-[13px] font-medium sm:gap-2 sm:text-sm ${
+                    className={`sq-xs inline-flex min-h-[42px] items-center justify-center gap-1.5 border px-2 text-[13px] font-medium sm:gap-2 sm:text-sm ${
                       active
-                        ? 'bg-[#23282d] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                        : 'text-zinc-400 hover:text-zinc-100'
+                        ? 'border-[var(--border-strong)] bg-[#2b323b] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_4px_14px_rgba(0,0,0,0.35)]'
+                        : 'border-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'
                     }`}
                   >
                     <Icon size={16} className={active ? 'text-[var(--accent)]' : ''} />
@@ -855,29 +860,37 @@ export default function App() {
                 value={original}
                 onChange={(event) => setOriginal(event.target.value)}
                 placeholder="Escribe o pega el texto…"
-                className="sq min-h-[132px] w-full resize-y border border-[var(--border)] bg-[var(--inner)] p-4 text-[15px] leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-[#d9a441]/60 focus:outline-none"
+                className="field-surface sq min-h-[104px] w-full resize-y border border-[var(--border)] bg-[var(--field)] p-4 text-[15px] leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-[#d9a441]/50"
               />
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleEncryptText}
-                className="sq-sm mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[var(--accent)] px-8 font-semibold text-[var(--accent-ink)] hover:bg-[#e5b95c] disabled:opacity-60 sm:w-52"
+                className="sq-sm mt-3.5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 bg-[var(--accent)] px-8 text-[15px] font-semibold text-[var(--accent-ink)] shadow-[0_8px_24px_rgba(217,164,65,0.18)] hover:bg-[#e5b95c] disabled:opacity-60"
               >
                 {busy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={17} />}
                 {busy ? 'Cifrando…' : 'Cifrar'}
               </button>
 
-              <div className="mb-2 mt-7 flex items-center justify-between gap-3">
-                <label
-                  htmlFor="cifrix-resultado"
-                  className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-400"
-                >
-                  Resultado
-                </label>
+              <label
+                htmlFor="cifrix-resultado"
+                className="mb-2 mt-6 block text-xs font-medium uppercase tracking-[0.14em] text-zinc-400"
+              >
+                Resultado
+              </label>
+              <div className="relative">
+                <textarea
+                  id="cifrix-resultado"
+                  ref={resultRef}
+                  value={result}
+                  readOnly
+                  placeholder="El resultado aparecerá aquí."
+                  className="mono field-surface sq min-h-[116px] w-full resize-y border border-[var(--border)] bg-[var(--field)] p-4 pr-28 text-xs leading-relaxed text-zinc-300 placeholder:text-zinc-600 focus:border-[#d9a441]/50"
+                />
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="sq-xs inline-flex min-h-[36px] items-center gap-1.5 border border-zinc-700 px-3 text-[13px] font-medium text-zinc-200 hover:border-[#d9a441]/70 hover:text-white"
+                  className="sq-xs absolute right-3 top-3 inline-flex min-h-[36px] items-center gap-1.5 border border-[var(--border-strong)] bg-[#232930] px-3 text-[13px] font-medium text-zinc-200 shadow-[0_4px_14px_rgba(0,0,0,0.35)] hover:border-[#d9a441]/50 hover:bg-[#29313a] hover:text-white"
                 >
                   {copied ? (
                     <Check size={15} className="text-[var(--accent)]" />
@@ -887,14 +900,6 @@ export default function App() {
                   {copied ? 'Copiado' : 'Copiar'}
                 </button>
               </div>
-              <textarea
-                id="cifrix-resultado"
-                ref={resultRef}
-                value={result}
-                readOnly
-                placeholder="El resultado aparecerá aquí."
-                className="mono sq min-h-[150px] w-full resize-y border border-[var(--border)] bg-[var(--inner)] p-4 text-xs leading-relaxed text-zinc-300 placeholder:text-zinc-600 focus:border-[#d9a441]/60 focus:outline-none"
-              />
               {noticeLine}
             </div>
           )}
@@ -916,8 +921,8 @@ export default function App() {
                 }}
               />
               {selectedFile ? (
-                <div className="sq flex items-center gap-3.5 border border-[var(--border)] bg-[var(--inner)] p-4 sm:p-5">
-                  <span className="sq-sm flex h-11 w-11 shrink-0 items-center justify-center border border-[#d9a441]/35 text-[var(--accent)]">
+                <div className="sq flex items-center gap-3.5 border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+                  <span className="sq-sm flex h-11 w-11 shrink-0 items-center justify-center border border-[#d9a441]/30 bg-[#d9a441]/[0.07] text-[var(--accent)]">
                     <File size={20} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -938,9 +943,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="sq flex w-full flex-col items-center gap-3 border border-dashed border-zinc-700 bg-[var(--inner)] px-4 py-11 hover:border-[#d9a441]/60"
+                  className="field-surface sq flex w-full flex-col items-center gap-3 border border-dashed border-[var(--border-strong)] bg-[var(--field)] px-4 py-8 hover:border-[#d9a441]/50 hover:bg-[#12161b]"
                 >
-                  <span className="sq-sm flex h-12 w-12 items-center justify-center border border-[#d9a441]/35 text-[var(--accent)]">
+                  <span className="sq-sm flex h-12 w-12 items-center justify-center border border-[#d9a441]/30 bg-[#d9a441]/[0.07] text-[var(--accent)]">
                     <FileUp size={22} />
                   </span>
                   <span className="font-medium">Seleccionar archivo</span>
@@ -951,7 +956,7 @@ export default function App() {
                 type="button"
                 disabled={busy}
                 onClick={handleEncryptFile}
-                className="sq-sm mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[var(--accent)] px-8 font-semibold text-[var(--accent-ink)] hover:bg-[#e5b95c] disabled:opacity-60 sm:w-auto"
+                className="sq-sm mt-3.5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 bg-[var(--accent)] px-8 text-[15px] font-semibold text-[var(--accent-ink)] shadow-[0_8px_24px_rgba(217,164,65,0.18)] hover:bg-[#e5b95c] disabled:opacity-60"
               >
                 {busy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={17} />}
                 {busy ? `Cifrando… ${progress}%` : 'Cifrar y descargar'}
@@ -984,8 +989,8 @@ export default function App() {
                 }}
               />
               {folder ? (
-                <div className="sq flex items-center gap-3.5 border border-[var(--border)] bg-[var(--inner)] p-4 sm:p-5">
-                  <span className="sq-sm flex h-11 w-11 shrink-0 items-center justify-center border border-[#d9a441]/35 text-[var(--accent)]">
+                <div className="sq flex items-center gap-3.5 border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5">
+                  <span className="sq-sm flex h-11 w-11 shrink-0 items-center justify-center border border-[#d9a441]/30 bg-[#d9a441]/[0.07] text-[var(--accent)]">
                     <FolderOpen size={20} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -1007,9 +1012,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => folderInputRef.current?.click()}
-                  className="sq flex w-full flex-col items-center gap-3 border border-dashed border-zinc-700 bg-[var(--inner)] px-4 py-11 hover:border-[#d9a441]/60"
+                  className="field-surface sq flex w-full flex-col items-center gap-3 border border-dashed border-[var(--border-strong)] bg-[var(--field)] px-4 py-8 hover:border-[#d9a441]/50 hover:bg-[#12161b]"
                 >
-                  <span className="sq-sm flex h-12 w-12 items-center justify-center border border-[#d9a441]/35 text-[var(--accent)]">
+                  <span className="sq-sm flex h-12 w-12 items-center justify-center border border-[#d9a441]/30 bg-[#d9a441]/[0.07] text-[var(--accent)]">
                     <FolderUp size={22} />
                   </span>
                   <span className="font-medium">Seleccionar carpeta</span>
@@ -1022,7 +1027,7 @@ export default function App() {
                 type="button"
                 disabled={busy}
                 onClick={handleEncryptFolder}
-                className="sq-sm mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[var(--accent)] px-8 font-semibold text-[var(--accent-ink)] hover:bg-[#e5b95c] disabled:opacity-60 sm:w-auto"
+                className="sq-sm mt-3.5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 bg-[var(--accent)] px-8 text-[15px] font-semibold text-[var(--accent-ink)] shadow-[0_8px_24px_rgba(217,164,65,0.18)] hover:bg-[#e5b95c] disabled:opacity-60"
               >
                 {busy ? <Loader2 size={17} className="animate-spin" /> : <Lock size={17} />}
                 {busy ? `Cifrando… ${progress}%` : 'Cifrar y descargar'}
@@ -1032,7 +1037,7 @@ export default function App() {
           )}
         </main>
 
-        <footer className="mono mt-6 text-center text-[11px] tracking-[0.08em] text-zinc-600">
+        <footer className="mono mt-5 text-center text-[11px] tracking-[0.08em] text-zinc-600">
           Cifrix Core · solo cifra
         </footer>
       </div>
