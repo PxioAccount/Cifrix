@@ -1,154 +1,150 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 :root {
-  --bg: #0f1113;
-  --surface: #171a1d;
-  --surface-2: #1e2226;
-  --surface-3: #242a2f;
-  --line: #2b3137;
-  --line-soft: #23282d;
-  --text: #ece9e1;
-  --muted: #9ba3ab;
-  --faint: #6e767e;
-  --accent: #d9a441;
-  --accent-hover: #e5b355;
-  --accent-text: #1c1503;
-  --danger: #e07868;
-  --danger-bg: #2a1b18;
-  --ok: #93bd7f;
-  --ok-bg: #1c261a;
+  color-scheme: dark;
+  background: #0f1113;
 }
 
-html {
-  background: var(--bg);
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #0f1113;
 }
 
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-.mono {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #2a2f36 #0f1113;
 }
 
 ::selection {
   background: rgba(217, 164, 65, 0.35);
 }
 
-/* Squircle en todo: corner-shape donde el navegador lo soporta,
-   radio amplio como reserva. Sin esquinas normales ni círculos. */
-.sq-xs,
-.sq-sm,
-.sq-md,
-.sq-lg,
-.sq-xl,
-.sq-panel {
-  corner-shape: squircle;
-}
-.sq-xs { border-radius: 10px; }
-.sq-sm { border-radius: 14px; }
-.sq-md { border-radius: 18px; }
-.sq-lg { border-radius: 24px; }
-.sq-xl { border-radius: 30px; }
-.sq-panel { border-radius: 38px; }
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.rise {
-  animation: rise 0.32s ease both;
-}
-
-.rise-late {
-  animation: rise 0.32s ease 0.06s both;
-}
-
-.thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-}
-.thin-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.thin-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.thin-scroll::-webkit-scrollbar-thumb {
-  background: var(--line);
-  border-radius: 3px;
-  corner-shape: squircle;
-}
-.thin-scroll::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-textarea:focus,
-input:focus {
-  outline: none;
-}
-
-button:focus-visible,
-[role='button']:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rise,
-  .rise-late {
-    animation: none;
-  }
-    * {
-    transition: none !important;
-  }
-}
-
-/* Scrollbar oscura, acorde a Cifrix */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #3a4048 transparent;
-}
-
-*::-webkit-scrollbar {
+::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-*::-webkit-scrollbar-track {
-  background: transparent;
+::-webkit-scrollbar-track {
+  background: #0f1113;
 }
 
-*::-webkit-scrollbar-thumb {
-  background: #343a42;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background-clip: padding-box;
+::-webkit-scrollbar-thumb {
+  background: #2a2f36;
+  border: 2px solid #0f1113;
+  border-radius: 999px;
 }
 
-*::-webkit-scrollbar-thumb:hover {
-  background: #4b525c;
-  border: 2px solid transparent;
-  background-clip: padding-box;
+::-webkit-scrollbar-thumb:hover {
+  background: #363d46;
 }
 
-*::-webkit-scrollbar-corner {
-  background: transparent;
+/* Cifrix: squircle visible y bordes suaves */
+.cfx {
+  padding-top: 54px !important;
 }
 
-textarea {
-  overscroll-behavior: contain;
+.cfx-wrap {
+  max-width: 820px !important;
+}
+
+.cfx-head {
+  margin-bottom: 24px !important;
+}
+
+.cfx-head svg {
+  width: 52px !important;
+  height: 52px !important;
+}
+
+.cfx-panel {
+  background: #15181c !important;
+  border: 1px solid #262b31 !important;
+  border-radius: 42px !important;
+  corner-shape: squircle;
+  padding: 24px !important;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.32) !important;
+}
+
+.cfx-key {
+  background: #101317 !important;
+  border: 1px solid #23282e !important;
+  border-radius: 32px !important;
+  corner-shape: squircle;
+  padding: 18px !important;
+}
+
+.cfx-tabs {
+  background: #0d0f12 !important;
+  border: 1px solid #23282e !important;
+  border-radius: 24px !important;
+  corner-shape: squircle;
+}
+
+.cfx-tab {
+  border-radius: 18px !important;
+  corner-shape: squircle;
+}
+
+.cfx-tab.active {
+  background: #262b32 !important;
+  border-color: #30363f !important;
+}
+
+.cfx-text,
+.cfx-drop {
+  background: #0d0f12 !important;
+  border: 1px solid #23282e !important;
+  border-radius: 32px !important;
+  corner-shape: squircle;
+}
+
+.cfx-text {
+  min-height: 128px !important;
+  padding: 17px !important;
+}
+
+.cfx-text:focus {
+  border-color: rgba(217, 164, 65, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.13) !important;
+}
+
+.cfx-result {
+  min-height: 118px !important;
+}
+
+.cfx-btn {
+  border-radius: 20px !important;
+  corner-shape: squircle;
+}
+
+.cfx-copy {
+  background: #1d2127 !important;
+  border: 1px solid #2b3139 !important;
+  border-radius: 16px !important;
+  corner-shape: squircle;
+}
+
+.cfx-label {
+  color: #969da6 !important;
+}
+
+@media (max-width: 640px) {
+  .cfx {
+    padding-top: 28px !important;
+  }
+
+  .cfx-panel {
+    border-radius: 34px !important;
+    padding: 16px !important;
+  }
+
+  .cfx-key,
+  .cfx-text,
+  .cfx-drop {
+    border-radius: 26px !important;
+  }
 }
